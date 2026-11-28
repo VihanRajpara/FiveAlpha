@@ -74,9 +74,9 @@ Colour steps first (grey page, white panels). Shadows only for what floats: `--e
 - **Buttons:** filled tint capsule for the one action; grey buttons (fill and tint text) for the rest; no outlines.
 - **Lists (phone):** rows are cards on the grouped page with no shadow, a tint ring when selected, and grey on press. The sort bar is glass, and the pager is a glass capsule above the tab bar.
 - **Summary:** a panel of six figures with a breadth line, which becomes a swipe strip on phones.
-- **Sheets:** filters and stock detail. Top radius 28, the iOS grabber (36×5), round grey close button, and a sticky footer for actions.
+- **Sheets:** filters, stock detail and appearance. Top radius 28, the iOS grabber (36×5), round grey close button, and a sticky footer for actions.
 - **Menus:** glass, radius 18, 12px rows.
-- **Appearance:** a round grey button wearing the current choice's icon (monitor, sun, moon). It opens a menu of System, Light and Dark with a tint check on the one in effect. Picking applies the theme with a crossfade and closes the menu.
+- **Appearance:** iOS Settings → Display & Brightness. A round grey button wears the current choice's icon (monitor, sun, moon) and opens one panel: a sheet on phones (swipe down to close), a popover on laptops. It sits on the grouped background with one inset card. The card holds two phone previews drawn by each theme's own tokens, iOS selection circles (a filled `--btn-bg` circle with a white tick), and an **Automatic** row with an iOS switch. The switch is on in the tint, never green, because green means the market. Picking Light or Dark turns Automatic off. Changes apply live and the panel stays open.
 - **Sign-in:** a dark brand panel with a self-drawing line, then the form on the grouped page with white fields and a capsule button. Side by side from 960px, stacked on phones.
 
 ## Responsive
