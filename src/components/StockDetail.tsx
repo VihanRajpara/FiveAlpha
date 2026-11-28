@@ -9,6 +9,7 @@ import { useFocusTrap } from '../hooks/useFocusTrap';
 import { useClosing } from '../hooks/useClosing';
 import { useBackClose } from '../hooks/useBackClose';
 import { useSheetDrag } from '../hooks/useSheetDrag';
+import { FactsSkeleton } from './Skeleton';
 import { WatchPicker } from './WatchPicker';
 import {
   MAPO,
@@ -59,10 +60,7 @@ function SignalPanel({ ticker, price }: { ticker: string; price: number | null |
           <h3>Signal</h3>
           <span className="sig-study">{study}</span>
         </div>
-        <div className="center-msg" style={{ padding: '24px 12px' }}>
-          <div className="spinner" />
-          Reading bars…
-        </div>
+        <FactsSkeleton label="Reading the signal" count={4} />
       </section>
     );
   }
@@ -546,8 +544,10 @@ export function StockDetail({ security, quote, cls, onClose, docked = false }: P
           {chartStage(
             <>
               {loading ? (
-            <div className="center-msg" style={{ padding: '56px 12px' }}>
-              <div className="spinner" />
+            // The chart's own footprint, so nothing below it jumps when the
+            // candles land.
+            <div className="chart-loading" role="status">
+              <div className="spinner" aria-hidden />
               Loading {RANGE_LABEL[range]} history…
             </div>
           ) : error ? (

@@ -1,4 +1,5 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
+import { LinesSkeleton } from './Skeleton';
 import { PopMenu } from './PopMenu';
 import { supabase } from '../lib/supabaseClient';
 import { formatGap, peekSignal, signalGapPct } from '../lib/signals';
@@ -339,13 +340,13 @@ export function Alerts({ signedIn, lookup, onOpen, push }: Props) {
 
           {error && <p className="alerts-empty">Could not read alerts — {error}</p>}
 
-          {!error && visible.length === 0 && (
+          {!error && visible.length === 0 && loading && <LinesSkeleton label="Reading alerts" />}
+
+          {!error && visible.length === 0 && !loading && (
             <p className="alerts-empty">
-              {loading
-                ? 'Reading…'
-                : cleared
-                  ? 'Cleared. New alerts still arrive — clearing hides what you have already read on this device, it does not turn anything off.'
-                  : 'No alerts yet. A BUY on a screen symbol, or a SELL on one of your watchlisted symbols, appears here and on your phone.'}
+              {cleared
+                ? 'Cleared. New alerts still arrive — clearing hides what you have already read on this device, it does not turn anything off.'
+                : 'No alerts yet. A BUY on a screen symbol, or a SELL on one of your watchlisted symbols, appears here and on your phone.'}
             </p>
           )}
 

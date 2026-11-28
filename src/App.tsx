@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Bone, ListSkeleton } from './components/Skeleton';
 import { flushSync } from 'react-dom';
 import type { SortingState } from '@tanstack/react-table';
 import { StockTable } from './components/StockTable';
@@ -341,18 +342,6 @@ export default function App({
    * several figures before it scrolls. Below it, the overlay is still right.
    */
   const docked = useMediaQuery('(min-width: 1400px)');
-
-  /**
-   * The topbar's first row has run out of room.
-   *
-   * Adding the alerts bell put another 48px (button + gap) on a row that already
-   * carried the brand, the theme toggle, the refresh button and sign-out — which
-   * moved the width at which the full lockup still fits from ~426px up to ~475px.
-   * Below this the refresh button drops to one word; the brand falls back to its
-   * monogram over the same span (see .brand-logo in index.css). Between them the
-   * row fits again down to where it did before the bell existed.
-   */
-  const tightBar = useMediaQuery('(max-width: 480px)');
 
   /**
    * Whether this device is registered for alerts, and why not when it isn't.
@@ -909,16 +898,6 @@ export default function App({
   // Keep the drawer showing live prices as refreshes land.
   const selectedRow = selected ? joined.find((r) => r.symbol === selected.symbol) ?? selected : null;
 
-  const reloadLabel = refreshingQuotes
-    ? sourceKind === 'supabase'
-      ? 'Reloading…'
-      : 'Refreshing…'
-    : tightBar
-      ? 'Reload'
-      : sourceKind === 'supabase'
-        ? 'Reload from DB'
-        : 'Refresh prices';
-
   const pct = (n: number) =>
     breadth.priced === 0 ? '—' : `${Math.round((n / breadth.priced) * 100)}% of priced`;
 
@@ -932,6 +911,12 @@ export default function App({
           <h1 className="brand-logo">
             <span className="sr-only">FiveAlpha</span>
           </h1>
+          {/* iOS's large title, shown on a phone only: the section you are in,
+              in place of the lockup. Hidden from assistive tech — the tab bar
+              already says which section is selected. */}
+          <span className="large-title" aria-hidden>
+            {VIEWS.find((v) => v.id === view)?.label}
+          </span>
           <span className="count num">
             {loading
               ? 'Loading…'
@@ -953,6 +938,18 @@ export default function App({
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search symbol, company or ISIN"
             aria-label="Search shares"
+            // Tickers, not prose: no autocorrect turning TCS into "TVs", no
+            // capital forced on the first letter, no red squiggles.
+            autoComplete="off"
+            autoCorrect="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            // The phone keyboard's return key reads "Search", and pressing it
+            // puts the keyboard away so the results it was covering show.
+            enterKeyHint="search"
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') e.currentTarget.blur();
+            }}
           />
           {/* The shortcut, where the thing it operates is — a legend nobody has
               to go looking for, and it disappears once you are typing. */}
@@ -976,26 +973,24 @@ export default function App({
 
         <ThemePicker />
 
-        {/* Named for what it actually does. In Supabase mode this re-reads the
-            quotes table — it does not fetch from Yahoo, so it cannot make
-            prices newer than whatever last wrote to the table. */}
-        {/* On a small phone the label goes and the arrows stay, which is
-            what buys the count line beside the logo its full width; the
-            words move to `aria-label` so the name is the same either way. */}
-        <button
-          className="btn reload"
-          onClick={refreshQuotes}
-          disabled={refreshingQuotes || loading}
-          aria-label={reloadLabel}
-          title={
-            sourceKind === 'supabase'
-              ? 'Re-reads the quotes table. New prices only arrive when sync-quotes or npm run seed:quotes writes them.'
-              : 'Fetches current prices from Yahoo Finance (~15 min delayed).'
-          }
-        >
-          <Icon name="refresh" size={16} weight={2} className={refreshingQuotes ? 'reload-icon spin' : 'reload-icon'} />
-          <span className="reload-label">{reloadLabel}</span>
-        </button>
+        {/* Only without Supabase. With it, prices arrive on their own — the
+            database announces each write and the page reads it, with a
+            one-minute poll as the fallback and a re-read on returning to the
+            tab — so a manual "reload from DB" could only repeat that. The direct
+            source has no such loop, and this is how its prices get fetched. */}
+        {sourceKind !== 'supabase' && (
+          <button
+            className="btn"
+            onClick={refreshQuotes}
+            disabled={refreshingQuotes || loading}
+            title="Fetches current prices from Yahoo Finance (~15 min delayed)."
+          >
+            <Icon name="refresh" size={16} weight={2} className={refreshingQuotes ? 'spin' : undefined} />
+            {/* A label beside the icon on a wide screen; on a phone the button
+                is an iOS round toolbar button and this is read, not shown. */}
+            <span className="btn-label">{refreshingQuotes ? 'Refreshing…' : 'Refresh prices'}</span>
+          </button>
+        )}
 
         {/* Rightmost, where an account control is looked for. Absent entirely
             when sign-in is off, rather than showing a button that would sign
@@ -1005,17 +1000,8 @@ export default function App({
             <span className="whoami" title={`Signed in as ${user.username}`}>
               {user.username}
             </span>
-            {/* Icon-only where the header is tight (a phone, a tablet, the
-                docked drawer's half-width) — the label hides, the name stays
-                in the accessible name and the tooltip. */}
-            <button
-              className="btn ghost signout"
-              onClick={onSignOut}
-              title={`Sign out ${user.username}`}
-              aria-label={`Sign out ${user.username}`}
-            >
-              <Icon name="logOut" size={18} />
-              <span className="signout-label">Sign out</span>
+            <button className="btn ghost" onClick={onSignOut} title="Sign out">
+              Sign out
             </button>
           </>
         )}
@@ -1156,12 +1142,26 @@ export default function App({
             >
               <div className="stat-label">{tile.label}</div>
               <div className={`stat-value num ${tile.tone}`}>
-                <Count value={value} />
+                {loading ? <Bone className="sk-stat" /> : <Count value={value} />}
               </div>
-              <div className="stat-sub">{sub}</div>
+              <div className="stat-sub">{loading ? <Bone className="sk-stat-sub" /> : sub}</div>
             </button>
           );
         })}
+        {/* The day's breadth as one line along the panel's foot: advancing,
+            unchanged and declining in proportion. The tiles above state the
+            same counts, so this is for the eye only. */}
+        <div
+          className="breadth-bar"
+          aria-hidden
+          style={
+            { '--b-up': breadth.up, '--b-flat': breadth.flat, '--b-down': breadth.down } as React.CSSProperties
+          }
+        >
+          <span className="b-up" />
+          <span className="b-flat" />
+          <span className="b-down" />
+        </div>
       </section>
       )}
 
@@ -1186,16 +1186,15 @@ export default function App({
       <main className="content">
         <div className="card">
           {loading ? (
-            <div className="center-msg" style={{ flex: 1 }}>
-              <div className="brand-splash" aria-hidden />
-              <div className="spinner" />
-              <strong>Fetching the NSE and BSE equity lists…</strong>
-              <span>
-                {sourceKind === 'supabase'
-                  ? 'Reading the securities table from Supabase.'
-                  : 'Reading EQUITY_L.csv from NSE archives and the scrip master from BSE.'}
-              </span>
-            </div>
+            // Rows shaped like the ones on their way, rather than a message in
+            // an empty card: the screen is already the screen while it fills.
+            <ListSkeleton
+              caption={
+                sourceKind === 'supabase'
+                  ? 'Reading the equity list from Supabase…'
+                  : 'Fetching the NSE and BSE equity lists…'
+              }
+            />
           ) : error && securities.length === 0 ? (
             <div className="center-msg" style={{ flex: 1 }}>
               <strong>Couldn’t load the equity list</strong>

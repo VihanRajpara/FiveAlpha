@@ -5,41 +5,23 @@
    acting on, so the figures are the product and everything else gets out of
    their way.
 
-   - Colour is a theme: thirteen of them in src/themes/themes.css, each built
-     from a published palette (Geist, Primer, Catppuccin, Rosé Pine, Tokyo
-     Night, Nord, and TradingView-, Linear- and Bloomberg-style homages), chosen
-     from the palette button in the header. This file only ever names roles
-     (--canvas, --on-surface, --primary…), never a colour.
-   - Structure: hairline rules and a few surfaces, not stacks of cards.
-   - Accent: on under 5% of the pixels — focus, selection, the sorted column,
-     the star. Every theme keeps it clear of the market's green and red.
-   - Type: IBM Plex Sans throughout. Its default figures are tabular, so columns
-     of numbers line up on the digit without a monospaced face.
+   The house style (DESIGN.md) is iOS: the system's own type, colours,
+   materials and motion, so the app feels native on an iPhone and at home on a
+   Mac.
+
+   - Colour is a theme: the FiveAlpha pair (iOS light / dark) is the default,
+     and the picker offers the others in src/themes/themes.css. This file only
+     ever names roles (--canvas, --on-surface, --primary…), never a colour.
+   - Surfaces: grouped-grey page, white panels, frosted glass for whatever
+     floats (bars, pager, menus). Hairlines inside a panel, shadows only
+     outside it.
+   - Shape: capsules for controls, rounded panels, deep sheets — radii by rank.
+   - Accent: the tint (system blue), on under 5% of the pixels. Never green or
+     red: those belong to the market.
+   - Type: the system face — SF Pro on Apple devices (Text and Display swap by
+     size on their own), the platform's own elsewhere — with tabular figures
+     for everything read in a column.
    ========================================================================== */
-
-/* Self-hosted, subset to Latin + ₹ + the arrows/minus the tables print, and
-   variable on weight. `swap` so text paints in the fallback at once and never
-   waits on a font. */
-@font-face {
-  font-family: 'IBM Plex Sans';
-  src: url('/fonts/plex-sans.woff2') format('woff2');
-  font-weight: 400 700;
-  font-style: normal;
-  font-display: swap;
-}
-
-/* A metric-matched fallback, so the swap moves nothing: the system face is
-   scaled to the web font's widths and heights before the web font arrives.
-   This is what keeps CLS at zero on a cold load of a table of figures. */
-@font-face {
-  font-family: 'Plex Fallback';
-  src: local('Arial'), local('Helvetica Neue'), local('Liberation Sans');
-  size-adjust: 102%;
-  ascent-override: 100%;
-  descent-override: 27%;
-  line-gap-override: 0%;
-}
-
 
 :root {
   /* ---- colour ------------------------------------------------------------
@@ -47,30 +29,40 @@
      by `data-theme` on <html>. What stays here is derived from those, so it
      follows whichever theme is active. */
 
-  /* The selected option in a segmented control sits *on* its track like a
-     key: the theme's raised surface, a hairline, and a soft drop. */
-  --seg-shadow: 0 1px 2px var(--shadow-tint), 0 0 0 1px var(--outline-faint);
+  /* The selected option in a segmented control: iOS's thumb, lifted off its
+     track by a soft drop and a tight contact shadow. */
+  --seg-shadow: 0 3px 8px var(--shadow-deep), 0 3px 1px var(--shadow-tint);
 
-  /* Rules carry depth; shadows exist only for what genuinely floats. */
+  /* iOS fills: the grey that tracks, search fields and grey buttons sit in.
+     Translucent, so it reads the same on the page and on a panel. */
+  --fill: color-mix(in srgb, var(--on-surface-faint) 16%, transparent);
+  --fill-strong: color-mix(in srgb, var(--on-surface-faint) 26%, transparent);
+
+  /* Glass — iOS materials. What floats (tab bar, pager, menus, sticky bars) is
+     a frosted pane with a lit top edge and a hairline, not a solid sheet. */
+  --glass-bg: color-mix(in srgb, var(--surface-3) 72%, transparent);
+  --glass-filter: blur(20px) saturate(1.8);
+  --glass-edge: light-dark(rgb(255 255 255 / 0.7), rgb(255 255 255 / 0.1));
+  --glass-shadow: 0 0 0 0.5px var(--outline), inset 0 1px 0 var(--glass-edge),
+    0 10px 30px -8px var(--shadow-deep);
+
+  /* Hairlines carry depth inside a panel; shadows exist only for what floats,
+     and are stacked — a tight contact shadow plus a wide soft one — so a
+     floating thing reads as lifted rather than smudged. */
   --elev-1: 0 1px 2px var(--shadow-tint);
-  --elev-2: 0 4px 12px -2px var(--shadow-tint), 0 1px 2px var(--shadow-tint);
-  --elev-3: 0 24px 48px -16px var(--shadow-deep), 0 2px 6px var(--shadow-tint);
+  --elev-2: 0 1px 2px var(--shadow-tint), 0 8px 24px -8px var(--shadow-deep);
+  --elev-3: 0 2px 6px var(--shadow-tint), 0 18px 44px -14px var(--shadow-deep),
+    0 48px 96px -32px var(--shadow-deep);
 
   /* ---- radius ------------------------------------------------------------
-     One scale, nested by rule: an inner corner is the outer one minus the gap
-     between them, so a control inside a track or a row inside a menu follows
-     its container's curve instead of cutting across it.
-       xs  badges, ticks         sm  options inside a track (md − 2px)
-       md  buttons, fields, chips, tracks, menu rows (lg − 4px padding)
-       lg  cards, panels, menus, the breadth band
-       xl  sheets, dialogs, the drawer as a sheet
-     Themes may retune the scale (Charting is tighter, Catppuccin and Rosé
-     Pine softer, Terminal square); nothing else sets a radius literal. */
-  --r-xs: 4px;
-  --r-sm: 6px;
-  --r-md: 8px;
-  --r-lg: 12px;
-  --r-xl: 16px;
+     By rank, as iOS does it: tags 6, small chips 8, fields and menus 12,
+     panels and grouped lists 18, sheets 28. Buttons, segmented controls and
+     search fields are capsules (999px). */
+  --r-xs: 6px;
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 18px;
+  --r-xl: 28px;
   --r-full: 999px;
 
   /* ---- type --------------------------------------------------------------
@@ -86,13 +78,15 @@
   --fs-2xl: clamp(21px, 1rem + 1vw, 28px);
   --fs-3xl: clamp(28px, 1.25rem + 2vw, 40px);
 
-  /* Headlines and the big figures. The same family as the body, set heavier:
-     every theme's references (Geist, Linear, Primer, TradingView) are sans
-     throughout, and a serif read as editorial rather than as an instrument. */
+  /* Headlines and the big figures: the system face, bold, as iOS sets its
+     large titles. */
   --font-display: var(--font-sans);
-  --font-sans: 'IBM Plex Sans', 'Plex Fallback', -apple-system, 'Segoe UI', Arial, sans-serif;
-  /* Figures. Plex's default digits are tabular, so this is the body face —
-     kept as its own token so every "this is a number" site still says so. */
+  --fw-display: 700;
+  --display-stretch: 100%;
+  --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro', system-ui,
+    'Segoe UI Variable Text', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  /* Figures. The body face with tabular digits (set on <body>) — kept as its
+     own token so every "this is a number" site still says so. */
   --font-mono: var(--font-sans);
 
   /* ---- space -------------------------------------------------------------
@@ -126,6 +120,9 @@
   --dur-fast: 120ms;
   --dur: 200ms;
   --dur-slow: 280ms;
+  /* iOS's sheet spring, as a curve: quick to leave, long to settle. */
+  --ease-ios: cubic-bezier(0.32, 0.72, 0, 1);
+  --dur-sheet: 460ms;
 
   /* ---- layout ------------------------------------------------------------ */
   /* The detail panel's width — and, docked, the space the shell holds for it.
@@ -342,9 +339,10 @@ body {
   margin: 0;
   height: 26px;
   aspect-ratio: 4.444;
-  /* Printed in ink: the artwork is an alpha mask, so the mark takes the page's
-  own ink in both themes rather than carrying a colour of its own. */
-  background: var(--on-surface);
+  /* The artwork is an alpha mask, filled with the brand's gold — the bar on
+     the app icon — so the mark stands apart from the ink of the title and
+     text around it. Deeper in light, brighter in dark (themes.css). */
+  background: linear-gradient(var(--brand-hi), var(--brand-lo));
   -webkit-mask: url('/brand/lockup.webp') left center / contain no-repeat;
   mask: url('/brand/lockup.webp') left center / contain no-repeat;
 }
@@ -376,9 +374,9 @@ body {
   width: 100%;
   height: 40px;
   padding: 0 var(--sp-4) 0 var(--sp-10);
-  border: 1px solid var(--outline);
-  border-radius: var(--r-md);
-  background: var(--surface);
+  border: 1px solid transparent;
+  border-radius: var(--r-full);
+  background: var(--fill);
   color: var(--on-surface);
   font-family: inherit;
   font-size: var(--fs-md);
@@ -392,16 +390,14 @@ body {
 
 @media (hover: hover) and (pointer: fine) {
   .search input:hover {
-    border-color: var(--on-surface-faint);
+    background: var(--fill-strong);
   }
 }
 
-/* Focus is a tinted hairline plus a 3px halo of the accent at low alpha —
-   the field grows a ring rather than lifting off the page. */
+/* Focus: the field keeps its fill and grows a soft ring of the tint. */
 .search input:focus {
   outline: none;
-  border-color: var(--primary);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 20%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 28%, transparent);
 }
 
 .search svg {
@@ -490,14 +486,14 @@ body {
   align-items: center;
   gap: var(--sp-2);
   height: var(--ctl);
-  padding: 0 var(--sp-3);
-  border: 1px solid var(--outline);
-  border-radius: var(--r-md);
-  background: var(--surface);
+  padding: 0 var(--sp-4) 0 var(--sp-3);
+  border: 1px solid transparent;
+  border-radius: var(--r-full);
+  background: var(--fill);
   color: var(--on-surface);
   font-family: inherit;
   font-size: var(--fs-base);
-  font-weight: 500;
+  font-weight: 600;
   cursor: pointer;
   transition: background var(--dur-fast) var(--ease-out),
   border-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out),
@@ -506,8 +502,7 @@ body {
 
 @media (hover: hover) and (pointer: fine) {
   .filter-trigger:hover {
-    background: var(--surface-2);
-    border-color: var(--on-surface-faint);
+    background: var(--fill-strong);
   }
 }
 
@@ -517,7 +512,6 @@ body {
 
 .filter-trigger[data-active='true'] {
   background: var(--primary-container);
-  border-color: color-mix(in srgb, var(--primary) 40%, transparent);
   color: var(--primary);
 }
 
@@ -560,7 +554,7 @@ body {
   background: var(--surface);
   border-radius: var(--r-xl) var(--r-xl) 0 0;
   box-shadow: var(--elev-3);
-  animation: sheet-up var(--dur-slow) var(--ease-out);
+  animation: sheet-up var(--dur-sheet) var(--ease-ios);
   padding-bottom: env(safe-area-inset-bottom, 0);
 }
 
@@ -568,10 +562,10 @@ body {
   content: '';
   display: block;
   width: 36px;
-  height: 4px;
-  margin: var(--sp-2) auto 0;
+  height: 5px;
+  margin: 6px auto 0;
   border-radius: var(--r-full);
-  background: var(--outline);
+  background: var(--fill-strong);
   flex: none;
 }
 
@@ -603,8 +597,9 @@ body {
   gap: var(--sp-2);
   margin: 0;
   font-family: var(--font-display);
+  font-stretch: var(--display-stretch);
   font-size: var(--fs-xl);
-  font-weight: 600;
+  font-weight: var(--fw-display);
   letter-spacing: -0.01em;
 }
 
@@ -666,10 +661,9 @@ body {
   align-items: center;
   gap: var(--sp-2);
   margin: 0 0 var(--sp-3);
-  font-size: var(--fs-xs);
+  font-size: var(--fs-sm);
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  letter-spacing: 0;
   color: var(--on-surface-variant);
 }
 
@@ -850,7 +844,6 @@ body {
   gap: var(--sp-2);
 }
 
-
 /**
  * A condition, read from the bar it is cutting.
  *
@@ -908,20 +901,21 @@ body {
 }
 
 .btn.ghost {
-  background: transparent;
-  color: var(--on-surface);
-  border: 1px solid var(--outline);
+  /* iOS's grey button: a capsule of fill with the tint for text. */
+  background: var(--fill);
+  color: var(--primary);
+  border-color: transparent;
   box-shadow: none;
 }
 
 .btn.ghost:hover:not(:disabled) {
-  background: var(--surface-hover);
-  border-color: var(--on-surface-faint);
+  background: var(--fill-strong);
+  border-color: transparent;
 }
 
 .btn.ghost:disabled {
-  background: transparent;
-  border-color: var(--outline-faint);
+  background: var(--fill);
+  border-color: transparent;
   color: var(--on-surface-faint);
 }
 
@@ -934,10 +928,9 @@ body {
 }
 
 .filter-label {
-  font-size: var(--fs-xs);
+  font-size: var(--fs-sm);
   font-weight: 500;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  letter-spacing: 0;
   color: var(--on-surface-faint);
   white-space: nowrap;
 }
@@ -950,9 +943,9 @@ body {
   gap: 2px;
   flex: none;
   padding: 2px;
-  border: 1px solid var(--outline-faint);
-  border-radius: var(--r-md);
-  background: var(--surface-2);
+  border: 0;
+  border-radius: var(--r-full);
+  background: var(--fill);
 }
 
 .segmented button:disabled {
@@ -973,7 +966,7 @@ body {
   height: 30px;
   padding: 0 var(--sp-3);
   border: 0;
-  border-radius: var(--r-sm);
+  border-radius: var(--r-full);
   background: transparent;
   color: var(--on-surface-variant);
   font-family: inherit;
@@ -1027,7 +1020,7 @@ body {
   height: var(--pill-h, 0);
   translate: var(--pill-x, 0) var(--pill-y, 0);
   opacity: var(--pill-o, 0);
-  border-radius: var(--r-sm);
+  border-radius: var(--r-full);
   background: var(--raised);
   box-shadow: var(--seg-shadow);
   pointer-events: none;
@@ -1047,7 +1040,7 @@ body {
 
 /* The sheet's tracks are one step rounder, and so is everything in them. */
 .sheet-group .segmented[data-pill]::before {
-  border-radius: var(--r-sm);
+  border-radius: var(--r-full);
 }
 
 /* ---------- buttons ---------- */
@@ -1060,17 +1053,19 @@ body {
   height: var(--ctl);
   padding: 0 var(--sp-4);
   border: 1px solid transparent;
-  border-radius: var(--r-md);
+  /* iOS's filled button: a flat capsule of the tint. No bevel, no drop. */
+  border-radius: var(--r-full);
   background: var(--btn-bg);
   color: var(--btn-fg);
   font-family: inherit;
   font-size: var(--fs-base);
   font-weight: 600;
-  letter-spacing: 0;
+  letter-spacing: -0.005em;
   white-space: nowrap;
   cursor: pointer;
   transition: background var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out),
-  color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
+  color var(--dur-fast) var(--ease-out), opacity var(--dur-fast) var(--ease-out),
+  transform var(--dur) var(--ease-out);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -1079,11 +1074,11 @@ body {
   }
 }
 
-/* The only press feedback in the file used to be a shadow swap nobody could
-   see. A 3% scale is the whole difference between a button that responds and
-   one that merely works. */
+/* iOS press: the button dims and gives a little under the finger. */
 .btn:active:not(:disabled) {
+  opacity: 0.72;
   transform: scale(0.97);
+  transition-duration: 0s;
 }
 
 .btn:disabled {
@@ -1207,9 +1202,9 @@ body {
   display: inline-flex;
   align-items: stretch;
   flex: none;
-  border: 1px solid var(--outline);
-  border-radius: var(--r-md);
-  background: var(--surface);
+  border: 0;
+  border-radius: var(--r-full);
+  background: var(--fill);
   overflow: hidden;
 }
 
@@ -1228,7 +1223,7 @@ body {
 }
 
 .screen-results > * + * {
-  border-left: 1px solid var(--outline-faint);
+  border-left: 1px solid var(--outline);
 }
 
 /* The count reads from the left; the toggle and Refresh belong together at the
@@ -1247,6 +1242,9 @@ body {
 }
 
 .screen-phase {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
   font-size: var(--fs-sm);
   color: var(--on-surface-variant);
   font-variant-numeric: tabular-nums;
@@ -1286,18 +1284,53 @@ body {
  * compact at the touch breakpoint.
  */
 .summary {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(6, 1fr);
-  /* The rules between cells are the band's own background showing through a
-  1px gap — they meet cleanly at every wrap, which per-cell borders do not.
-  Rounded and clipped like the table card below it, so the page has one
-  shape of container rather than a ruled strip above a card. */
+  /* The rules between cells are the panel's own background showing through a
+  1px gap — they meet cleanly at every wrap, which per-cell borders do not. */
   gap: 1px;
   margin: var(--sp-3) var(--gutter) 0;
+  overflow: hidden;
   background: var(--outline-faint);
   border: 1px solid var(--outline);
   border-radius: var(--r-lg);
-  overflow: hidden;
+  box-shadow: var(--elev-1);
+}
+
+/* The breadth line: three segments whose flex-grow is the count itself, so the
+   proportions are exact and a filter change glides rather than jumps. */
+.breadth-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  gap: 2px;
+  height: 3px;
+  pointer-events: none;
+}
+
+.breadth-bar span {
+  flex: 0 1 0;
+  min-width: 0;
+  transition: flex-grow var(--dur-slow) var(--ease-out);
+}
+
+.breadth-bar .b-up {
+  flex-grow: var(--b-up, 0);
+  background: var(--up);
+}
+
+.breadth-bar .b-flat {
+  flex-grow: var(--b-flat, 0);
+  background: var(--outline);
+}
+
+.breadth-bar .b-down {
+  flex-grow: var(--b-down, 0);
+  background: var(--down);
 }
 
 /* Under about 150px a tile truncates its own label, so six stop fitting here. */
@@ -1340,7 +1373,7 @@ body {
   flex-direction: column;
   gap: 2px;
   min-width: 0;
-  padding: var(--sp-3) var(--sp-4);
+  padding: var(--sp-4) var(--sp-5) calc(var(--sp-4) + 3px);
   background: var(--surface);
   border: 0;
   border-radius: 0;
@@ -1391,10 +1424,9 @@ body {
   display: flex;
   align-items: center;
   gap: var(--sp-1);
-  font-size: var(--fs-xs);
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  letter-spacing: 0;
   color: var(--on-surface-variant);
   white-space: nowrap;
   overflow: hidden;
@@ -1402,10 +1434,11 @@ body {
 }
 
 .stat-value {
-  margin-top: 2px;
+  margin-top: var(--sp-1);
   font-family: var(--font-display);
+  font-stretch: var(--display-stretch);
   font-size: var(--fs-2xl);
-  font-weight: 600;
+  font-weight: var(--fw-display);
   letter-spacing: -0.01em;
   line-height: 1.1;
   font-variant-numeric: tabular-nums lining-nums;
@@ -1499,8 +1532,9 @@ body {
 .report-title {
   margin: 0;
   font-family: var(--font-display);
+  font-stretch: var(--display-stretch);
   font-size: var(--fs-2xl);
-  font-weight: 600;
+  font-weight: var(--fw-display);
   letter-spacing: -0.01em;
 }
 
@@ -1523,10 +1557,9 @@ body {
   align-items: center;
   gap: var(--sp-2);
   margin: 0 0 var(--sp-2);
-  font-size: var(--fs-xs);
+  font-size: var(--fs-sm);
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  letter-spacing: 0;
   color: var(--on-surface-variant);
 }
 
@@ -1619,7 +1652,7 @@ body {
 }
 
 .lcard-name {
-  font-family: var(--font-display);
+  font-family: var(--font-sans);
   font-size: var(--fs-lg);
   font-weight: 600;
   overflow: hidden;
@@ -1643,8 +1676,9 @@ body {
 
 .lcard-move {
   font-family: var(--font-display);
+  font-stretch: var(--display-stretch);
   font-size: var(--fs-2xl);
-  font-weight: 600;
+  font-weight: var(--fw-display);
   letter-spacing: -0.01em;
   line-height: 1.1;
   font-variant-numeric: tabular-nums lining-nums;
@@ -1706,10 +1740,9 @@ body {
 .mis-panel-title,
 .mis-sub {
   margin: 0 0 var(--sp-2);
-  font-size: var(--fs-xs);
+  font-size: var(--fs-sm);
   font-weight: 500;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  letter-spacing: 0;
   color: var(--on-surface-variant);
 }
 
@@ -2065,9 +2098,9 @@ body {
 .th {
   padding: var(--sp-2) var(--sp-3) var(--sp-2);
   font-size: var(--fs-sm);
-  font-weight: 600;
+  font-weight: 500;
   letter-spacing: 0.01em;
-  color: var(--on-surface-variant);
+  color: var(--on-surface-faint);
   cursor: pointer;
   user-select: none;
   white-space: nowrap;
@@ -2105,10 +2138,9 @@ body {
    names under it, so the eye reads the leaves first and the grouping second. */
 .th-group {
   padding: var(--sp-2) var(--sp-3) var(--sp-1);
-  font-size: var(--fs-micro);
+  font-size: var(--fs-xs);
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  letter-spacing: 0;
   color: var(--on-surface-faint);
   cursor: default;
 }
@@ -2354,7 +2386,7 @@ body {
   gap: var(--sp-1);
   min-width: 78px;
   padding: var(--sp-1) var(--sp-2);
-  border-radius: var(--r-md);
+  border-radius: var(--r-sm);
   font-size: var(--fs-sm);
   font-weight: 600;
 }
@@ -2490,10 +2522,10 @@ body {
   flex: none;
   min-width: 0;
   height: 34px;
-  padding: 0 var(--sp-2) 0 var(--sp-3);
-  border: 1px solid var(--outline);
-  border-radius: var(--r-md);
-  background: var(--surface);
+  padding: 0 var(--sp-3) 0 var(--sp-4);
+  border: 1px solid transparent;
+  border-radius: var(--r-full);
+  background: var(--fill);
   color: var(--on-surface);
   font-family: inherit;
   font-size: var(--fs-base);
@@ -2511,8 +2543,7 @@ body {
 
 @media (hover: hover) and (pointer: fine) {
   .menu-btn:hover {
-    background: var(--surface-2);
-    border-color: var(--on-surface-faint);
+    background: var(--fill-strong);
   }
 }
 
@@ -2521,7 +2552,6 @@ body {
 }
 
 .menu-btn[data-open='true'] {
-  border-color: var(--primary);
   color: var(--primary);
 }
 
@@ -2543,11 +2573,13 @@ body {
   /* Without this, reaching the end of the list hands the remaining scroll to
      the table underneath — the menu stays put and the page moves instead. */
   overscroll-behavior: contain;
-  padding: var(--sp-1);
+  padding: 6px;
   border-radius: var(--r-lg);
-  background: var(--surface-3);
-  border: 1px solid var(--outline);
-  box-shadow: var(--elev-3);
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: var(--glass-filter);
+  backdrop-filter: var(--glass-filter);
+  border: 0;
+  box-shadow: var(--glass-shadow), var(--elev-3);
 
   /* Grows out of the control that opened it, not out of its own middle.
      `data-drop` is written by PopMenu/SelectMenu, which already know which way
@@ -2591,7 +2623,7 @@ body {
   height: 36px;
   padding: 0 var(--sp-3);
   border-radius: var(--r-md);
-  font-size: var(--fs-base);
+  font-size: var(--fs-md);
   color: var(--on-surface);
   cursor: pointer;
   white-space: nowrap;
@@ -2605,7 +2637,7 @@ body {
 /* Keyboard and pointer share one highlight, so arrowing through the list looks
    the same as hovering it. */
 .menu-item[data-active='true'] {
-  background: var(--surface-hover);
+  background: var(--fill);
 }
 
 .menu-item[data-selected='true'] {
@@ -2660,10 +2692,10 @@ body {
   width: 36px;
   height: 36px;
   flex: none;
-  border: 1px solid var(--outline);
-  border-radius: var(--r-md);
-  background: transparent;
-  color: var(--on-surface-variant);
+  border: 0;
+  border-radius: var(--r-full);
+  background: var(--fill);
+  color: var(--on-surface);
   font-size: var(--fs-md);
   cursor: pointer;
   transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out),
@@ -2672,8 +2704,7 @@ body {
 
 @media (hover: hover) and (pointer: fine) {
   .sortbar .dir:hover {
-    background: var(--surface-2);
-    color: var(--on-surface);
+    background: var(--fill-strong);
   }
 }
 
@@ -2682,41 +2713,25 @@ body {
 }
 
 /**
- * The phone row: three bands down the card, not two columns across it.
- *
- * The old two-column shape gave the price, the day's change and the entire
- * signal a right-hand gutter about a third of the row wide — which is what
- * crammed a badge, a price and a percentage onto one 120px line. Each band now
- * has the full width, and the pairs that belong together (symbol/price,
- * name/change) sit on a line of their own.
+ * The phone row, as iOS Stocks draws one: symbol over company on the left,
+ * price over the day's change on the right. Then the screener's own two lines:
+ * the signal, and four figures in fixed columns.
  */
 .tr.row-stack {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-2);
+  gap: var(--sp-1);
   padding: var(--sp-3) var(--gutter);
 }
 
-/**
- * The bottom band: the verdict, then the figures behind it, each on its own
- * full-width line.
- *
- * They used to share a line — metrics left, signal right — which on a 320px
- * phone is about 110px each, and 110px is where `10Y HIGH` starts clipping.
- * Stacking them costs one line of card height and buys both of them the width
- * they need.
- *
- * The hairline is what turns stacked lines into a card with a head and a body.
- * Fainter than the rule between rows, or the list stops reading as rows.
- */
+/* The signal, then the figures. Spacing, not a rule, sets it off from the
+   Stocks-style head: the rows themselves are divided by hairlines. */
 .stack-foot {
   display: flex;
   flex-direction: column;
   gap: var(--sp-3);
   min-width: 0;
-  margin-top: 2px;
-  padding-top: var(--sp-2);
-  border-top: 1px solid var(--outline-faint);
+  margin-top: var(--sp-3);
 }
 
 /* Identity on the left, its number on the right. */
@@ -2734,8 +2749,8 @@ body {
   gap: var(--sp-2);
   min-width: 0;
   font-family: var(--font-sans);
-  font-size: var(--fs-md);
-  font-weight: 700;
+  font-size: var(--fs-lg);
+  font-weight: 600;
   letter-spacing: -0.01em;
 }
 
@@ -2750,59 +2765,36 @@ body {
 }
 
 /**
- * Fixed columns, not a wrapping row.
- *
- * Laid out inline, each metric started wherever the one before it ended, so
- * `10Y HIGH` sat at a different x on every row and the list had nothing to scan
- * down. A column edge is the thing that actually reads as professional in a
- * list of cards.
- *
- * Three figures, three columns, always.
- *
- * `auto-fill` was the bug this replaced: at one width it fits four across, at a
- * slightly narrower one it fits three and drops the last onto a row of its own,
- * and a lone metric under a full row does not read as the end of a list — it
- * reads as a different section. A fixed count cannot do that. Three at 320px is
- * ~83px a column, comfortably past what the widest label (`M.CAP ₹CR`) needs.
+ * Four figures, four fixed columns, always — so every row's MAPO, RSI, ROCE
+ * and market cap sit on the same x and the list can be scanned down. Market
+ * cap gets the wider track: it runs to nine characters (18,00,000).
  */
 .stack-screen {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: var(--sp-2) var(--sp-2);
+  grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.3fr);
+  gap: var(--sp-2);
   min-width: 0;
 }
 
 /**
- * MAPO's meter.
+ * MAPO: a figure like the others, with a small meter beside the number.
  *
- * A share of a bounded whole, so it fills from the left — unlike the gap bar
- * above it, which is a signed distance from a reference and grows out of a
- * marked zero. Two different shapes for two different questions, deliberately:
- * if both were drawn the same way the card would imply they were comparable.
- *
- * The track is a tint of the fill rather than neutral grey, which is what lets
- * the state read across the whole bar at a glance and not just where the ink
- * stops.
+ * A share of a bounded whole, so it fills from the left. The track is a tint
+ * of the fill, so the state reads across the whole bar, and the tick at 50 is
+ * the only threshold that flips the reading.
  */
-.mapo {
+.mapo-value {
   display: flex;
   align-items: center;
-  gap: var(--sp-2);
-  font-size: var(--fs-micro);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--on-surface-faint);
-}
-
-.mapo-label {
-  flex: none;
+  gap: 6px;
 }
 
 .mapo-track {
   position: relative;
-  flex: 1;
-  min-width: 0;
-  height: 5px;
+  flex: 1 1 auto;
+  min-width: 14px;
+  max-width: 34px;
+  height: 4px;
   border-radius: var(--r-full);
   overflow: hidden;
 }
@@ -2815,25 +2807,13 @@ body {
   border-radius: var(--r-full);
 }
 
-/* The histbase at 50 — the only threshold that changes the reading, so it is
-   the only one drawn. */
 .mapo-mid {
   position: absolute;
   left: 50%;
   top: 0;
   bottom: 0;
   width: 1px;
-  background: var(--canvas);
-  opacity: 0.85;
-}
-
-.mapo-value {
-  flex: none;
-  min-width: 22px;
-  text-align: right;
-  font-size: var(--fs-sm);
-  font-weight: 600;
-  letter-spacing: 0;
+  background: var(--surface);
 }
 
 .mapo.up .mapo-track {
@@ -2844,10 +2824,6 @@ body {
   background: var(--up);
 }
 
-.mapo-value {
-  color: var(--on-surface);
-}
-
 .mapo.down .mapo-track {
   background: var(--down-container);
 }
@@ -2855,7 +2831,6 @@ body {
 .mapo.down .mapo-fill {
   background: var(--down);
 }
-
 
 /* Where the row sits in the result. Quiet — it is an index, not a figure the
    row is being read for — and fixed-width so the symbols below each other line
@@ -2874,11 +2849,11 @@ body {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 0;
+  gap: 2px;
+  min-width: 0;
   color: var(--on-surface-faint);
   font-size: var(--fs-micro);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  letter-spacing: 0;
   white-space: nowrap;
 }
 
@@ -2902,26 +2877,19 @@ body {
 
 .stack-price {
   flex: none;
-  font-family: var(--font-sans);
+  font-family: var(--font-display);
+  font-stretch: var(--display-stretch);
   font-size: var(--fs-lg);
   font-weight: 600;
   letter-spacing: -0.01em;
 }
 
-/**
- * Two lines: the verdict, then the detail behind it.
- *
- * There was a bar between them plotting the gap against the filter's own bands.
- * It went because it was the second bar in four lines — MAPO's meter sits
- * directly below — and two tracks stacked read as one repeated idea rather than
- * two different ones, which cost MAPO the emphasis it was supposed to have.
- * With only one track left on the card, the meter is unmistakably the thing to
- * look at, and the gap goes back to being a sentence.
- */
+/* One line: badge, signal price, the move since and its age, the score at the
+   end. On the narrowest phones the age is what ellipses, never the figures. */
 .sig-strip {
   display: flex;
-  flex-direction: column;
-  gap: var(--sp-1);
+  align-items: center;
+  gap: var(--sp-2);
   min-width: 0;
   font-size: var(--fs-sm);
   line-height: 1.35;
@@ -2963,18 +2931,6 @@ body {
   background: var(--down-container);
 }
 
-.sig-strip-head {
-  display: flex;
-  align-items: baseline;
-  gap: var(--sp-2);
-  min-width: 0;
-  font-weight: 600;
-}
-
-.sig-strip-head .sig-score {
-  margin-left: auto;
-}
-
 .sig-strip.up .sig-badge {
   background: var(--up-container);
   color: var(--up);
@@ -2985,19 +2941,21 @@ body {
   color: var(--down);
 }
 
-/* The second line of the signal, matching the metric labels beside it in size
-   and weight so the band reads as one object. Both text lines keep the card's
-   left rail; only the MAPO chip crosses to the right. */
-/* The sentence under the bar. It says in words what the bar says in length,
-   which is the point: the drawing is the scan and the sentence is the reading.
-   `+24.9%` used to appear here with no idea attached to it, two lines from a
-   `-0.45%` that meant something else entirely. */
 .sig-strip-when b {
   font-weight: 600;
 }
 
+/* Under 360px there is no room for the age beside the score; the stock sheet
+   has it. Dropped whole, so it never shows as a clipped "24 b…". */
+@media (max-width: 359px) {
+  .sig-strip-age {
+    display: none;
+  }
+}
+
 .sig-strip-when {
-  font-size: var(--fs-xs);
+  flex: 0 1 auto;
+  min-width: 0;
   color: var(--on-surface-faint);
   white-space: nowrap;
   overflow: hidden;
@@ -3010,25 +2968,52 @@ body {
   color: var(--on-surface-faint);
 }
 
+/**
+ * Loading placeholders (src/components/Skeleton.tsx, and the table's cells).
+ *
+ * iOS's redacted shapes: the system fill, with one soft sheen passing left to
+ * right. `fixed` lays every bone on the same sweep, so a screen of them reads
+ * as one surface catching the light rather than fifty separate flickers; the
+ * sheen crosses in the first half of the cycle and rests in the second. Where
+ * `fixed` is ignored (iOS Safari) each bone sweeps on its own, which is fine.
+ * Reduced motion stops the sweep and keeps the grey.
+ */
+.sk,
+.skeleton {
+  --sk-sheen: light-dark(
+    color-mix(in srgb, var(--surface) 75%, transparent),
+    color-mix(in srgb, var(--on-surface) 8%, transparent)
+  );
+  background-color: var(--fill);
+  background-image: linear-gradient(100deg, transparent 40%, var(--sk-sheen) 50%, transparent 60%);
+  background-size: 200vw 100%;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+  animation: sk-sheen 1.8s linear infinite;
+}
+
+@keyframes sk-sheen {
+  from {
+    background-position: -100vw 0;
+  }
+
+  to {
+    background-position: 100vw 0;
+  }
+}
+
+.sk {
+  display: block;
+  height: 12px;
+  border-radius: var(--r-xs);
+}
+
+/* The table's own cell placeholder. */
 .skeleton {
   display: inline-block;
   width: 52px;
   height: 10px;
   border-radius: var(--r-full);
-  background: linear-gradient(
-    90deg,
-    var(--outline-faint) 25%,
-    var(--surface-2) 50%,
-    var(--outline-faint) 75%
-  );
-  background-size: 200% 100%;
-  animation: shimmer 1.4s linear infinite;
-}
-
-@keyframes shimmer {
-  to {
-    background-position: -200% 0;
-  }
 }
 
 /* ---------- pagination ---------- */
@@ -3320,7 +3305,7 @@ body {
   opacity: 0;
   transform: translateY(4px);
   transition: opacity var(--dur) var(--ease-out), transform var(--dur) var(--ease-out),
-  visibility var(--dur);
+    visibility var(--dur);
 }
 
 .drawer-live[data-shown] {
@@ -3339,8 +3324,9 @@ body {
 .drawer-head h2 {
   margin: 0 0 2px;
   font-family: var(--font-display);
+  font-stretch: var(--display-stretch);
   font-size: var(--fs-2xl);
-  font-weight: 600;
+  font-weight: var(--fw-display);
   letter-spacing: -0.01em;
   line-height: 1.15;
 }
@@ -3517,10 +3503,9 @@ body {
   margin: 0 -4px;
   padding: var(--sp-2) var(--sp-4) var(--sp-1);
   background: var(--surface-3);
-  font-size: var(--fs-micro);
+  font-size: var(--fs-xs);
   font-weight: 650;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  letter-spacing: 0;
   color: var(--on-surface-variant);
 }
 
@@ -3580,9 +3565,8 @@ body {
 }
 
 .alert-src {
-  font-size: var(--fs-xs);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  font-size: var(--fs-sm);
+  letter-spacing: 0;
   flex: none;
 }
 
@@ -3627,11 +3611,7 @@ body {
    that exists for exactly this was still waiting at 420px. Between there and
    475px the logo overflowed its shrunken box and ran under the buttons.
 
-   So the swap happens at 480px, and this is the only place it is stated. The
-   refresh button drops to one word over the same span, in App.tsx.
-
-   Below ~400px the row is tight with or without the bell, and both give way the
-   same way: `.btn` shrinks its label. That was true before this feature. */
+   So the swap happens at 480px, and this is the only place it is stated. */
 @media (max-width: 480px) {
   .brand-logo {
     height: 22px;
@@ -3647,7 +3627,7 @@ body {
   border: 0;
   background: transparent;
   color: var(--on-surface-variant);
-  border-radius: var(--r-md);
+  border-radius: var(--r-full);
   width: 36px;
   height: 36px;
   cursor: pointer;
@@ -3666,6 +3646,7 @@ body {
 }
 
 .icon-btn:active {
+  opacity: 0.6;
   transform: scale(0.92);
 }
 
@@ -3689,8 +3670,9 @@ body {
  */
 .drawer-price .ltp {
   font-family: var(--font-display);
+  font-stretch: var(--display-stretch);
   font-size: clamp(32px, 8cqi, 44px);
-  font-weight: 600;
+  font-weight: var(--fw-display);
   letter-spacing: -0.015em;
   line-height: 1;
   font-variant-numeric: tabular-nums lining-nums;
@@ -3779,10 +3761,9 @@ body {
   gap: var(--sp-2);
   margin: 0;
   padding: var(--sp-4) var(--sp-5) var(--sp-2);
-  font-size: var(--fs-xs);
+  font-size: var(--fs-sm);
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  letter-spacing: 0;
   color: var(--on-surface-variant);
 }
 
@@ -3848,10 +3829,9 @@ body {
 }
 
 .fact dt {
-  font-size: var(--fs-xs);
+  font-size: var(--fs-sm);
   font-weight: 500;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  letter-spacing: 0;
   color: var(--on-surface-faint);
   margin-bottom: var(--sp-1);
 }
@@ -4069,8 +4049,9 @@ body {
 .chart-full-head h2 {
   margin: 0;
   font-family: var(--font-display);
+  font-stretch: var(--display-stretch);
   font-size: var(--fs-xl);
-  font-weight: 700;
+  font-weight: calc(var(--fw-display) + 100);
   letter-spacing: -0.01em;
   line-height: 1.15;
 }
@@ -4094,10 +4075,11 @@ body {
 
 .chart-full-px > .num {
   font-family: var(--font-display);
+  font-stretch: var(--display-stretch);
   font-size: var(--fs-xl);
-  font-weight: 600;
+  font-weight: var(--fw-display);
   letter-spacing: -0.01em;
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: tabular-nums lining-nums;
 }
 
 /* The plot gets a surface and an edge, so it reads as an instrument sitting on
@@ -4434,13 +4416,15 @@ body {
   display: inline-flex;
   align-items: center;
   gap: var(--sp-1);
-  height: 26px;
+  height: 28px;
   padding: 0 var(--sp-3);
-  border: 1px solid var(--outline);
-  border-radius: var(--r-sm);
-  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  border: 1px solid transparent;
+  border-radius: var(--r-full);
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: var(--glass-filter);
+  backdrop-filter: var(--glass-filter);
   color: var(--on-surface);
-  box-shadow: var(--elev-1);
+  box-shadow: var(--glass-shadow);
   font-family: inherit;
   font-size: var(--fs-xs);
   font-weight: 600;
@@ -4452,7 +4436,7 @@ body {
 
 @media (hover: hover) and (pointer: fine) {
   .chart-tool:hover {
-    border-color: var(--on-surface-faint);
+    background: var(--surface-3);
     color: var(--on-surface);
   }
 }
@@ -4462,7 +4446,6 @@ body {
 }
 
 .chart-tool[data-on='true'] {
-  border-color: var(--primary);
   color: var(--primary);
   background: var(--primary-container);
 }
@@ -4592,7 +4575,7 @@ body {
 
 .company-head h3 {
   margin: 0;
-  font-family: var(--font-display);
+  font-family: var(--font-sans);
   font-size: var(--fs-md);
   font-weight: 700;
   letter-spacing: -0.01em;
@@ -4631,10 +4614,9 @@ body {
 
 .proscons h4 {
   margin: 0 0 var(--sp-2);
-  font-size: var(--fs-xs);
+  font-size: var(--fs-sm);
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  letter-spacing: 0;
 }
 
 .proscons .pros h4 {
@@ -4670,7 +4652,7 @@ body {
   flex-wrap: wrap;
   padding: var(--sp-3) var(--sp-4);
   cursor: pointer;
-  font-family: var(--font-display);
+  font-family: var(--font-sans);
   font-size: var(--fs-md);
   font-weight: 600;
   letter-spacing: -0.01em;
@@ -4773,7 +4755,7 @@ body {
    the sign-in card. Only the width differs, so only the width is set per use. */
 .brand-splash {
   aspect-ratio: 1.432;
-  background: var(--on-surface);
+  background: linear-gradient(var(--brand-hi), var(--brand-lo));
   -webkit-mask: url('/brand/stacked.webp') center / contain no-repeat;
   mask: url('/brand/stacked.webp') center / contain no-repeat;
 }
@@ -4785,9 +4767,10 @@ body {
 
 .center-msg strong {
   font-family: var(--font-display);
+  font-stretch: var(--display-stretch);
   color: var(--on-surface);
   font-size: var(--fs-xl);
-  font-weight: 600;
+  font-weight: var(--fw-display);
 }
 
 .center-msg code {
@@ -4800,52 +4783,226 @@ body {
 
 /* ---------- sign-in ---------- */
 
-/* The signed-out page: one card, centred, on ruled paper. Same ink, same
-   paper and same amber as the app it opens into, so the two do not read as
-   different products. */
+/* The signed-out page: a brand panel (always the night palette — the attribute
+   on it re-scopes the theme tokens) and the form standing on the page's own
+   ground. Stacked on a phone, side by side from 960px; one design either way.
+   Same ink and the same gold as the app it opens into. */
 .login-page {
   position: relative;
   display: flex;
+  flex-direction: column;
   min-height: 100vh;
   min-height: 100dvh;
-  padding: var(--sp-7) var(--gutter);
-  padding-top: max(var(--sp-7), env(safe-area-inset-top));
-  padding-bottom: max(var(--sp-7), env(safe-area-inset-bottom));
+  padding: max(var(--sp-3), env(safe-area-inset-top)) var(--sp-3)
+    max(var(--sp-6), env(safe-area-inset-bottom));
   background: var(--canvas);
 }
 
-/* Fixed rather than absolute, so it adds nothing to the page's height and needs
-   no `overflow: hidden` to contain it — and `overflow: hidden` here is exactly
-   what would put the top of the card out of reach on a short screen. */
-.login-page::before {
-  /* Ledger paper: faint rules every 32px, fading out from behind the card. Fixed,
-  so it adds nothing to the page's height and never clips the card. */
+/* Inset and rounded on a phone, so it reads as a panel whatever colour the
+   browser paints its own bar above it. */
+.login-art {
+  --art-pad: var(--sp-5);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-6);
+  padding: var(--sp-5) var(--art-pad) 0;
+  overflow: hidden;
+  border: 1px solid var(--outline);
+  border-radius: var(--r-xl);
+  background: var(--canvas);
+  color: var(--on-surface);
+  isolation: isolate;
+}
+
+/* A faint instrument grid, fading toward the copy. */
+.login-art::before {
   content: '';
-  position: fixed;
+  position: absolute;
   inset: 0;
-  background-image: repeating-linear-gradient(to bottom,
-  transparent 0 31px, var(--outline-faint) 31px 32px);
-  -webkit-mask-image: radial-gradient(ellipse 70% 60% at 50% 45%, #000 20%, transparent 75%);
-  mask-image: radial-gradient(ellipse 70% 60% at 50% 45%, #000 20%, transparent 75%);
-  pointer-events: none;
+  z-index: -1;
+  background-image: linear-gradient(var(--outline-faint) 1px, transparent 1px),
+    linear-gradient(90deg, var(--outline-faint) 1px, transparent 1px);
+  background-size: 56px 56px;
+  -webkit-mask-image: linear-gradient(to top, #000 10%, transparent 70%);
+  mask-image: linear-gradient(to top, #000 10%, transparent 70%);
+}
+
+.login-art-logo {
+  width: 132px;
+  aspect-ratio: 4.444;
+  background: linear-gradient(var(--brand-hi), var(--brand-lo));
+  -webkit-mask: url('/brand/lockup.webp') left center / contain no-repeat;
+  mask: url('/brand/lockup.webp') left center / contain no-repeat;
+}
+
+.login-art-copy {
+  margin-top: auto;
+}
+
+.login-art-title {
+  max-width: 14ch;
+  margin: 0;
+  font-family: var(--font-display);
+  font-stretch: 125%;
+  font-size: clamp(32px, 1.2rem + 2.4vw, 60px);
+  font-weight: 600;
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+.login-art-sub {
+  max-width: 44ch;
+  margin: var(--sp-3) 0 0;
+  font-size: var(--fs-md);
+  line-height: 1.55;
+  color: var(--on-surface-variant);
+}
+
+.login-art-chart {
+  flex: none;
+  display: block;
+  width: calc(100% + 2 * var(--art-pad));
+  height: 112px;
+  margin: 0 calc(-1 * var(--art-pad));
+  overflow: visible;
+}
+
+.login-art-stop-a {
+  stop-color: var(--primary);
+  stop-opacity: 0.22;
+}
+
+.login-art-stop-b {
+  stop-color: var(--primary);
+  stop-opacity: 0;
+}
+
+.login-art-area {
+  fill: url(#login-art-fill);
+  animation: fade-in 1.2s var(--ease-out) 0.5s both;
+}
+
+.login-art-stop {
+  fill: none;
+  stroke: var(--on-surface-faint);
+  stroke-width: 1.25;
+  stroke-dasharray: 4 5;
+  vector-effect: non-scaling-stroke;
+  opacity: 0.7;
+}
+
+/* The one orchestrated moment in the product: the line draws itself once. */
+.login-art-line {
+  fill: none;
+  stroke: var(--primary);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: login-draw 1.6s var(--ease-in-out) 0.15s forwards;
+}
+
+.login-art-dot {
+  fill: var(--primary);
+  stroke: var(--canvas);
+  stroke-width: 3;
+  animation: fade-in var(--dur-slow) var(--ease-out) 1.1s both;
+}
+
+@keyframes login-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .login-art-line {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+}
+
+@media (min-width: 960px) {
+  .login-page {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(420px, 0.85fr);
+    padding: 0;
+  }
+
+  .login-art {
+    --art-pad: clamp(40px, 5vw, 80px);
+    gap: var(--sp-10);
+    padding: var(--sp-12) var(--art-pad) 0;
+    border: 0;
+    border-right: 1px solid var(--outline);
+    border-radius: 0;
+  }
+
+  .login-art-logo {
+    width: 168px;
+  }
+
+  .login-art-sub {
+    margin-top: var(--sp-5);
+    font-size: var(--fs-lg);
+  }
+
+  .login-art-chart {
+    height: clamp(140px, 24vh, 240px);
+  }
+
+  .login-card {
+    align-self: center;
+    justify-self: center;
+    width: min(360px, 100% - 2 * var(--gutter));
+    margin: 0;
+    padding: var(--sp-8) 0;
+  }
+}
+
+/* A short phone keeps the panel but drops the paragraph and some chart, so
+   the button stays above the fold. */
+@media (max-width: 959px) and (max-height: 740px) {
+  .login-art {
+    gap: var(--sp-4);
+  }
+
+  .login-art-sub {
+    display: none;
+  }
+
+  .login-art-chart {
+    height: 80px;
+  }
+}
+
+/* A landscape phone has no height for a panel above the form: the panel goes
+   and the small lockup comes back over the form. */
+@media (max-width: 959px) and (max-height: 640px) {
+  .login-art {
+    display: none;
+  }
+
+  .login-page .login-mark {
+    display: block;
+  }
 }
 
 .login-card {
   position: relative;
   z-index: 1;
-  margin: auto;
   display: flex;
   flex-direction: column;
   align-items: stretch;
   gap: var(--sp-3);
-  width: min(400px, 100%);
-  padding: var(--sp-8) var(--sp-7) var(--sp-6);
-  border: 1px solid var(--outline);
-  border-top: 2px solid var(--rule);
-  border-radius: var(--r-lg);
-  background: var(--surface);
-  box-shadow: var(--elev-2);
-  text-align: center;
+  width: 100%;
+  max-width: 400px;
+  margin: auto;
+  padding: var(--sp-6) var(--sp-5) 0;
+  text-align: left;
   animation: login-in var(--dur-slow) var(--ease-out);
 }
 
@@ -4863,16 +5020,18 @@ body {
 }
 
 .login-mark {
-  width: 120px;
-  margin: 0 auto var(--sp-3);
+  display: none;
+  width: 96px;
+  margin: 0 0 var(--sp-2);
 }
 
 .login-title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: var(--fs-2xl);
-  font-weight: 600;
-  letter-spacing: -0.01em;
+  font-stretch: var(--display-stretch);
+  font-size: var(--fs-3xl);
+  font-weight: var(--fw-display);
+  letter-spacing: -0.02em;
   color: var(--on-surface);
 }
 
@@ -4888,20 +5047,21 @@ body {
   align-items: stretch;
   gap: var(--sp-2);
   text-align: left;
-  font-size: var(--fs-xs);
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  letter-spacing: 0;
   color: var(--on-surface-variant);
 }
 
 .login-field input {
   width: 100%;
-  height: var(--ctl-lg);
-  padding: 0 var(--sp-3);
-  border: 1px solid var(--outline);
+  height: 48px;
+  padding: 0 var(--sp-4);
+  /* Faint, not none: on the grouped page it reads as the cell's own edge,
+     and on the sheet-white of a dark panel it keeps the field findable. */
+  border: 1px solid var(--outline-faint);
   border-radius: var(--r-md);
-  background: var(--canvas);
+  background: var(--surface);
   color: var(--on-surface);
   font-family: inherit;
   /* Not 14: Safari on iOS zooms the page when a field under 16px takes focus. */
@@ -4927,10 +5087,14 @@ body {
 }
 
 .login-submit {
-  height: var(--ctl-lg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  height: 50px;
   margin-top: var(--sp-3);
   border: none;
-  border-radius: var(--r-md);
+  border-radius: var(--r-full);
   background: var(--btn-bg);
   color: var(--btn-fg);
   font-family: var(--font-sans);
@@ -4990,10 +5154,6 @@ body {
 }
 
 @media (max-width: 700px) {
-  .login-card {
-    padding: var(--sp-7) var(--sp-6) var(--sp-6);
-  }
-
   .whoami {
     display: none;
   }
@@ -5003,22 +5163,12 @@ body {
    rather than its bottom half. Keyed on height, not width — a wide window can
    be just as short. */
 @media (max-height: 640px) {
-  .login-page {
-    padding: var(--sp-4) var(--gutter);
-  }
-
   .login-card {
     gap: var(--sp-2);
-    padding: var(--sp-6) var(--sp-6) var(--sp-5);
-  }
-
-  .login-mark {
-    width: 96px;
-    margin-bottom: var(--sp-2);
   }
 
   .login-title {
-    font-size: var(--fs-xl);
+    font-size: var(--fs-2xl);
   }
 
   .login-sub {
@@ -5031,13 +5181,32 @@ body {
   }
 }
 
+/* iOS's activity indicator: eight spokes in a ring, fading round from the lit
+   one, which steps clockwise. One element: a conic fade in the text colour,
+   masked to the spokes and the ring. `currentColor`, so it can sit on a fill. */
 .spinner {
+  --spokes: repeating-conic-gradient(from -9deg, #000 0 18deg, #0000 0 45deg);
+  --ring: radial-gradient(closest-side, #0000 44%, #000 46% 97%, #0000 100%);
+  flex: none;
   width: 24px;
   height: 24px;
-  border: 2px solid var(--outline);
-  border-top-color: var(--primary);
-  border-radius: 50%;
-  animation: spin 0.8s linear infinite;
+  color: var(--on-surface-faint);
+  background: conic-gradient(color-mix(in srgb, currentColor 14%, transparent), currentColor);
+  -webkit-mask: var(--spokes), var(--ring);
+  -webkit-mask-composite: source-in;
+  mask: var(--spokes), var(--ring);
+  mask-composite: intersect;
+  animation: spin 0.8s steps(8) infinite;
+}
+
+.spinner-sm {
+  width: 16px;
+  height: 16px;
+}
+
+/* Inside a button: the button's own text colour, busy or not. */
+.spinner-on-fill {
+  color: inherit;
 }
 
 /* An icon that is busy — the refresh arrows while a re-read is in flight. */
@@ -5246,8 +5415,9 @@ body {
   }
 
   .stat-label {
-    font-size: var(--fs-micro);
-    letter-spacing: 0.02em;
+    font-size: var(--fs-xs);
+    font-weight: 600;
+    letter-spacing: 0;
   }
 
   .stat-value {
@@ -5302,8 +5472,8 @@ body {
   .card {
     min-height: auto;
     border-radius: 0;
-    border-left: 0;
-    border-right: 0;
+    border: 0;
+    background: transparent;
     /* Was clipping the corners; it would also trap the sticky sort bar and
        pager, which have nothing to stick to inside a clipped box. */
     overflow: visible;
@@ -5328,32 +5498,62 @@ body {
     /* Clears the sticky sort bar when a sort or page change scrolls here. */
     scroll-margin-top: 56px;
     background: var(--canvas);
-    padding: var(--sp-3);
+    padding: var(--sp-2) var(--gutter) var(--sp-3);
   }
 
+  /* iOS's inset-grouped list: one rounded panel, rows divided by hairlines
+     that start at the text inset — not a stack of separate cards. */
   .table-wrap[data-layout='mobile'] .tbody {
     display: flex;
     flex-direction: column;
-    gap: var(--sp-3);
+    overflow: hidden;
+    border-radius: var(--r-lg);
+    background: var(--surface);
   }
 
   /* Rows are in normal flow rather than placed by the virtualiser, and are free
      to grow — the screen line no longer has to fit a height picked in JS. */
   .table-wrap[data-layout='mobile'] .tr {
-    position: static;
+    position: relative;
     height: auto;
     min-height: 64px;
-    padding: var(--sp-3) var(--sp-4);
-    background: var(--surface);
-    border: 1px solid var(--outline-faint);
-    border-radius: var(--r-lg);
+    padding: var(--sp-4);
+    background: none;
+    border: 0;
+    border-radius: 0;
   }
 
-  /* The border does the marking here; the inset left bar it uses on the grid
-     would be clipped by the radius and read as a smudge. */
+  .table-wrap[data-layout='mobile'] .tr + .tr::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: var(--sp-4);
+    right: 0;
+    height: 0.5px;
+    background: var(--outline);
+  }
+
+  /* The row whose sheet is open, in the tint: blue is the user's state. */
   .table-wrap[data-layout='mobile'] .tr[data-selected='true'] {
-    border-color: var(--primary);
-    box-shadow: none;
+    border-radius: var(--r-lg);
+    box-shadow: inset 0 0 0 2px var(--primary);
+  }
+
+  /* iOS Stocks' change pill: filled with the market colour, the figure in the
+     panel's own colour on it (≥ 4.5:1 in both themes), right-aligned. */
+  .row-stack .chg-chip {
+    min-width: 76px;
+    padding: 3px var(--sp-2);
+    border-radius: var(--r-sm);
+    color: var(--surface);
+  }
+
+  .row-stack .chg-chip.up {
+    background: var(--up);
+  }
+
+  .row-stack .chg-chip.down {
+    background: var(--down);
   }
 
   .sortbar {
@@ -5401,7 +5601,7 @@ body {
     height: 92vh;
     height: 92dvh;
     border-radius: var(--r-xl) var(--r-xl) 0 0;
-    animation: sheet-up var(--dur-slow) var(--ease-out);
+    animation: sheet-up var(--dur-sheet) var(--ease-ios);
   }
 
   /* Overrides the sideways exit above: at this width the drawer arrived from
@@ -5431,13 +5631,13 @@ body {
   .drawer-head::before {
     content: '';
     position: absolute;
-    top: 8px;
+    top: 6px;
     left: 50%;
     width: 36px;
-    height: 4px;
-    margin-left: -20px;
+    height: 5px;
+    margin-left: -18px;
     border-radius: var(--r-full);
-    background: var(--outline);
+    background: var(--fill-strong);
     transition: background var(--dur-fast) var(--ease-out);
   }
 
@@ -5598,8 +5798,9 @@ a.screen-count {
     scale var(--dur-fast) var(--ease-out);
 }
 
+/* iOS cell press: the row greys under the finger as it gives a little. */
 .table-wrap[data-layout='mobile'] .tr:active {
-  scale: 0.985;
+  background-image: linear-gradient(var(--fill), var(--fill));
 }
 
 /**
@@ -5797,14 +5998,6 @@ a.screen-count {
   color: var(--on-surface);
 }
 
-/* Inside the phone row's second line it is part of a sentence, not a chip. */
-/* That line carries three facts now, not two, so on a narrow phone it wraps
-   rather than ellipsing away the newest of them. */
-.sig-strip-when {
-  white-space: normal;
-  overflow: visible;
-}
-
 /* ---------- drawer: signal ---------- */
 
 /* Which study produced the verdict, stated next to the heading rather than as
@@ -5858,9 +6051,11 @@ a.screen-count {
 
 .sig-banner-price {
   font-family: var(--font-display);
+  font-stretch: var(--display-stretch);
   font-size: var(--fs-xl);
-  font-weight: 700;
+  font-weight: calc(var(--fw-display) + 100);
   letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums lining-nums;
 }
 
 .sig-banner-when {
@@ -5991,43 +6186,29 @@ a.screen-count {
   flex: none;
 }
 
-/* Tabs, not a picker: the track and the ink thumb go, and the shared sliding
-   thumb (src/lib/motion.ts) is re-cut into a 2px amber underline that glides
-   between the two sections. */
+/* The page's two sections are its top-level switch, so they get the one
+   segmented track with presence: a raised thumb that slides between them, the
+   chosen section's icon lit in the accent. */
 .viewnav.segmented {
-  gap: var(--sp-1);
-  padding: 0;
+  gap: 2px;
+  padding: 3px;
   border: 0;
-  border-radius: 0;
-  background: transparent;
+  border-radius: var(--r-full);
+  background: var(--fill);
 }
 
 .viewnav.segmented button {
   display: inline-flex;
   align-items: center;
   gap: var(--sp-2);
-  height: var(--ctl);
-  padding: 0 var(--sp-3);
+  height: 32px;
+  padding: 0 var(--sp-4) 0 var(--sp-3);
+  border-radius: var(--r-full);
   font-weight: 600;
 }
 
-.viewnav.segmented button[data-active='true'],
-.viewnav.segmented[data-pill] button[data-active='true']:hover {
-  background: transparent;
-  color: var(--on-surface);
-}
-
-/* Before the thumb has been measured, the active tab carries its own rule. */
-.viewnav.segmented:not([data-pill]) button[data-active='true'] {
-  box-shadow: inset 0 -2px 0 var(--primary);
-}
-
 .viewnav.segmented[data-pill]::before {
-  box-shadow: none;
-  height: 2px;
-  translate: var(--pill-x, 0) calc(var(--pill-y, 0) + var(--pill-h, 0) - 2px);
-  border-radius: 0;
-  background: var(--primary);
+  border-radius: var(--r-full);
 }
 
 .viewnav-icon {
@@ -6041,7 +6222,7 @@ a.screen-count {
 
 /* A rule between the sections and the filters that act on them. */
 .subbar > .viewnav {
-  margin-right: var(--sp-3);
+  margin-right: var(--sp-4);
 }
 
 .subbar > .viewnav::after {
@@ -6049,7 +6230,7 @@ a.screen-count {
   position: absolute;
   top: var(--sp-2);
   bottom: var(--sp-2);
-  right: calc(-1 * var(--sp-2) - 1px);
+  right: calc(-1 * var(--sp-3) - 1px);
   width: 1px;
   background: var(--outline);
 }
@@ -6098,11 +6279,11 @@ a.screen-count {
   flex: none;
   height: 32px;
   max-width: 220px;
-  padding: 0 var(--sp-3);
-  border: 1px solid var(--outline);
-  border-radius: var(--r-md);
-  background: var(--surface);
-  color: var(--on-surface-variant);
+  padding: 0 var(--sp-4);
+  border: 1px solid transparent;
+  border-radius: var(--r-full);
+  background: var(--fill);
+  color: var(--on-surface);
   font-family: var(--font-sans);
   font-size: var(--fs-base);
   font-weight: 600;
@@ -6117,8 +6298,7 @@ a.screen-count {
 
 @media (hover: hover) and (pointer: fine) {
   .wl-tab:hover {
-    background: var(--surface-hover);
-    color: var(--on-surface);
+    background: var(--fill-strong);
   }
 }
 
@@ -6129,7 +6309,6 @@ a.screen-count {
 /* The active tab is where the star writes, so it is marked the way the star
    itself is — the app's accent, not a grey fill. */
 .wl-tab[data-active='true'] {
-  border-color: var(--primary);
   background: var(--primary-container);
   color: var(--primary);
 }
@@ -6159,8 +6338,9 @@ a.screen-count {
 }
 
 .wl-new {
-  border-style: dashed;
-  color: var(--on-surface-faint);
+  border: 1px dashed var(--outline);
+  background: transparent;
+  color: var(--primary);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -6475,6 +6655,10 @@ a.screen-count {
     height: 44px;
   }
 
+  .search input {
+    height: var(--ctl-lg);
+  }
+
   /* The whole row, not only its button: growing one of three neighbours for a
      thumb and leaving the other two is what made this row look unfinished. */
   .screenbar-row {
@@ -6542,42 +6726,147 @@ a.screen-count {
 /* ---------- phone: the bottom tab bar ----------
 
    On a phone the two sections move from the sub-bar to the bottom edge, where a
-   thumb already rests. The element is the same — the same tablist, the same
-   roving focus, the same sliding indicator (now a rule along its top edge) — so
-   keyboard and screen-reader order are untouched; only where it is painted
-   changes. `--nav-h` is read by the shell's bottom padding and the sticky pager
-   so neither ends up under it. */
+   thumb already rests: a floating capsule held clear of the screen's edges, with
+   the same sliding thumb as the desktop control. The element is the same — the
+   same tablist, the same roving focus — so keyboard and screen-reader order are
+   untouched; only where it is painted changes. `--nav-h` is the space it
+   claims, read by the shell's bottom padding and the sticky pager. */
+.large-title {
+  display: none;
+}
+
 @media (max-width: 700px) {
   :root {
-    --nav-h: calc(56px + env(safe-area-inset-bottom, 0px));
-    /* The two smallest steps come up a pixel: captions that read at 10px on
-       a laptop held at arm's length are below what a phone screen should ask. */
+    --tabbar-h: 62px;
+    --tabbar-gap: max(10px, env(safe-area-inset-bottom, 0px));
+    --nav-h: calc(var(--tabbar-h) + var(--tabbar-gap) + 8px);
+    /* iOS's text styles, so a phone reads like an iPhone: caption 11 / 12,
+       footnote 13, subheadline 15, callout 16, body 17, title 20 / 22 / 28.
+       The screen titles take Title 1 (28) rather than Large Title (34): a
+       screener's first screen is its rows, not its name. The laptop keeps its
+       denser, Mac-sized scale. */
     --fs-micro: 11px;
     --fs-xs: 12px;
+    --fs-sm: 13px;
+    --fs-base: 15px;
+    --fs-md: 16px;
+    --fs-lg: 17px;
+    --fs-xl: 20px;
+    --fs-2xl: 22px;
+    --fs-3xl: 28px;
+  }
+
+  /* ---- navigation bar ----
+     Row 1, the toolbar: the brand at the left, round buttons at the right.
+     Row 2, the large title — the section's name, full width, so it never runs
+     under a button. Then the count, then the search field. `.brand` steps
+     aside (`display: contents`) so its three children can sit on different
+     rows of the one bar; the h1 still comes first in reading order. */
+  .topbar {
+    align-items: center;
+    column-gap: var(--sp-2);
+    row-gap: 0;
+    border-bottom: 0;
+  }
+
+  .topbar .brand {
+    display: contents;
+  }
+
+  .brand-logo {
+    order: -1;
+    margin: 0 auto 0 0;
+  }
+
+  .large-title {
+    order: 2;
+    flex: 1 1 100%;
+    display: block;
+    margin-top: var(--sp-3);
+    font-family: var(--font-display);
+    font-size: var(--fs-3xl);
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: 0.011em;
+    color: var(--on-surface);
+  }
+
+  .brand .count {
+    order: 3;
+    flex: 1 1 100%;
+    margin-top: 2px;
+    font-size: var(--fs-sm);
+    font-weight: 400;
+    letter-spacing: 0;
+    color: var(--on-surface-faint);
+  }
+
+  .topbar .search {
+    order: 4;
+    margin-top: var(--sp-3);
+  }
+
+  /* Toolbar buttons: iOS round buttons — grey for the quiet ones, the tint
+     for the one action. */
+  .topbar > .icon-btn,
+  .topbar .theme-btn,
+  .topbar .alerts-btn {
+    background: var(--fill);
+    color: var(--on-surface);
+  }
+
+  /* One size for the whole toolbar, so bell, theme, reload and Sign out sit
+     on one line down to a 320px phone. */
+  .topbar > .icon-btn,
+  .topbar .theme-btn,
+  .topbar .alerts-btn,
+  .topbar > .btn:not(.ghost) {
+    width: 40px;
+    height: 40px;
+  }
+
+  .topbar > .btn.ghost {
+    height: 40px;
+  }
+
+  .topbar > .btn:not(.ghost) {
+    padding: 0;
+  }
+
+  .topbar > .btn:not(.ghost) .btn-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
   .subbar > .viewnav.segmented {
     position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
+    left: var(--gutter);
+    right: var(--gutter);
+    bottom: var(--tabbar-gap);
     z-index: 30;
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 0;
-    margin: 0;
-    height: var(--nav-h);
-    padding: 0 var(--gutter) env(safe-area-inset-bottom, 0px);
-    border-top: 1px solid var(--outline);
-    /* Solid where blur is not available; translucent over the list where it is. */
-    background: var(--canvas);
+    margin: 0 auto;
+    max-width: 420px;
+    height: var(--tabbar-h);
+    padding: 4px;
+    border: 0;
+    border-radius: var(--r-full);
+    /* Solid where blur is not available; glass over the list where it is. */
+    background: var(--surface-3);
+    box-shadow: var(--glass-shadow), var(--elev-3);
   }
 
   @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
     .subbar > .viewnav.segmented {
-      background: color-mix(in srgb, var(--canvas) 86%, transparent);
-      -webkit-backdrop-filter: saturate(1.3) blur(14px);
-      backdrop-filter: saturate(1.3) blur(14px);
+      background: var(--glass-bg);
+      -webkit-backdrop-filter: var(--glass-filter);
+      backdrop-filter: var(--glass-filter);
     }
   }
 
@@ -6590,33 +6879,132 @@ a.screen-count {
     flex-direction: column;
     justify-content: center;
     gap: 2px;
-    height: 56px;
+    height: 100%;
     padding: 0;
-    font-size: var(--fs-xs);
-    letter-spacing: 0.02em;
+    border-radius: var(--r-full);
+    font-size: var(--fs-micro);
+    font-weight: 600;
+    letter-spacing: 0;
+    color: var(--on-surface);
   }
 
   .subbar > .viewnav.segmented[data-pill]::before {
     translate: var(--pill-x, 0) var(--pill-y, 0);
+    border-radius: var(--r-full);
+    background: var(--fill);
+    box-shadow: none;
   }
 
-  .viewnav.segmented:not([data-pill]) button[data-active='true'] {
-    box-shadow: inset 0 2px 0 var(--primary);
+  /* iOS tab bar: the selected tab is the tint — icon and label both — on a
+     grey capsule; the others stay in the label colour. */
+  .subbar > .viewnav.segmented button[data-active='true'],
+  .subbar > .viewnav.segmented button[data-active='true'] .viewnav-icon {
+    color: var(--primary);
+  }
+
+  .subbar > .viewnav.segmented .viewnav-icon {
+    color: var(--on-surface);
+  }
+
+  /* Before the thumb is measured, the active tab carries its own fill. */
+  .subbar > .viewnav.segmented:not([data-pill]) button[data-active='true'] {
+    background: var(--fill);
+    box-shadow: none;
   }
 
   /* The count rides on the icon's shoulder, like any tab-bar badge. */
   .subbar > .viewnav .viewnav-count {
     position: absolute;
-    top: 6px;
-    left: calc(50% + 6px);
+    top: 5px;
+    left: calc(50% + 7px);
     margin: 0;
-    color: var(--on-surface);
-    background: var(--surface-2);
+    color: var(--on-primary);
+    background: var(--primary);
   }
 
-  /* The pager sticks above the tab bar rather than under it. */
+  /* The pager sticks above the tab bar rather than under it — as a second,
+     smaller capsule, so the two floating controls read as one family instead
+     of a band of page cut off above a pill. */
   .pagebar {
     bottom: var(--nav-h);
+    margin: var(--sp-2) var(--gutter);
+    padding: var(--sp-1) var(--sp-1) var(--sp-1) var(--sp-2);
+    border: 0;
+    border-radius: var(--r-full);
+    background: var(--surface-3);
+    box-shadow: var(--glass-shadow), var(--elev-2);
+  }
+
+  @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+    .pagebar {
+      background: var(--glass-bg);
+      -webkit-backdrop-filter: var(--glass-filter);
+      backdrop-filter: var(--glass-filter);
+    }
+
+    /* The sort bar frosts over the cards scrolling under it, rather than
+       being a solid band laid across the list. */
+    .sortbar {
+      background: color-mix(in srgb, var(--canvas) 78%, transparent);
+      -webkit-backdrop-filter: var(--glass-filter);
+      backdrop-filter: var(--glass-filter);
+      border-bottom-color: var(--outline-faint);
+    }
+  }
+
+  .pagebar .menu-btn {
+    border-radius: var(--r-full);
+  }
+
+  /* One line, always: a capsule that wraps is a blob. */
+  .pagebar {
+    flex-wrap: nowrap;
+    gap: var(--sp-1);
+  }
+
+  .pagebar-group {
+    gap: 0;
+  }
+
+  /* Breadth stays two rows of three (the ≤700px block above), every figure in
+     view and in columns; the breadth line runs along the panel's foot. */
+  .stat {
+    padding: var(--sp-3) var(--sp-3) calc(var(--sp-3) + 2px);
+  }
+
+  /* With the section tabs lifted into the floating bar, the watchlists view
+     leaves this row empty: no padding, and no rule under nothing. */
+  .subbar:has(> .viewnav:only-child) {
+    padding: 0;
+  }
+
+  .subbar:has(> .viewnav:only-child) + .screenbar > .screenbar-row:first-child {
+    border-top: 0;
+  }
+
+  /* While the keyboard is up, the floating tab bar and pager step aside:
+     pinned to the bottom of the screen, they would otherwise ride up on top of
+     the keyboard (Android) or hang mid-screen (iOS), over the very results
+     being typed for. They come back the moment the field lets go. */
+  .subbar > .viewnav.segmented,
+  .pagebar {
+    transition: translate var(--dur) var(--ease-out), opacity var(--dur) var(--ease-out),
+      visibility 0s linear;
+  }
+
+  :root:has(:is(input:not([type='color'], [type='checkbox'], [type='radio'], [type='range']), textarea):focus)
+    :is(.subbar > .viewnav.segmented, .pagebar) {
+    translate: 0 calc(100% + var(--tabbar-gap));
+    opacity: 0;
+    visibility: hidden;
+    transition: translate var(--dur) var(--ease-in), opacity var(--dur-fast) var(--ease-in),
+      visibility 0s linear var(--dur);
+  }
+
+  .sheet-head .icon-btn,
+  .drawer-head .icon-btn {
+    background: var(--fill);
+    color: var(--on-surface-variant);
   }
 }
 
@@ -6634,8 +7022,9 @@ a.screen-count {
   animation: app-in var(--dur-slow) var(--ease-out) both;
 }
 
-/* The moment the app chunk is in flight. Invisible for the first 300ms — a
-   fast load should show nothing at all — then the mark and a running rule. */
+/* The launch screen: index.html's #root before any script, then Boot while the
+   app chunk is in flight. Invisible for the first 300ms — a fast load should
+   show nothing at all — then the gold mark and the activity indicator. */
 .boot {
   display: grid;
   place-content: center;
@@ -6649,33 +7038,6 @@ a.screen-count {
 
 .boot-mark {
   width: 132px;
-}
-
-.boot-bar {
-  position: relative;
-  width: 132px;
-  height: 2px;
-  overflow: hidden;
-  background: var(--outline);
-}
-
-.boot-bar::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  width: 40%;
-  background: var(--primary);
-  animation: boot-run 1.1s var(--ease-in-out) infinite;
-}
-
-@keyframes boot-run {
-  from {
-    transform: translateX(-100%);
-  }
-
-  to {
-    transform: translateX(250%);
-  }
 }
 
 /* Offline: one line across the top, in the warning colour, never a modal. */
@@ -6741,8 +7103,9 @@ a.screen-count {
   padding-bottom: var(--sp-2);
   border-bottom: 1px solid var(--rule);
   font-family: var(--font-display);
+  font-stretch: var(--display-stretch);
   font-size: clamp(64px, 12vw, 112px);
-  font-weight: 600;
+  font-weight: var(--fw-display);
   line-height: 1;
   letter-spacing: -0.02em;
   color: var(--on-surface);
@@ -6752,8 +7115,9 @@ a.screen-count {
 .notfound-title {
   margin: var(--sp-6) 0 var(--sp-2);
   font-family: var(--font-display);
+  font-stretch: var(--display-stretch);
   font-size: var(--fs-2xl);
-  font-weight: 600;
+  font-weight: var(--fw-display);
   line-height: 1.2;
 }
 
@@ -6836,8 +7200,9 @@ a.screen-count {
 
 .table-empty strong {
   font-family: var(--font-display);
+  font-stretch: var(--display-stretch);
   font-size: var(--fs-xl);
-  font-weight: 600;
+  font-weight: var(--fw-display);
   color: var(--on-surface);
   overflow-wrap: anywhere;
 }
@@ -6893,375 +7258,458 @@ a.screen-count {
   animation: fade-in var(--dur-slow) var(--ease-out) both;
 }
 
-/* ---------- theme picker ---------- */
+/* ---------- appearance (src/components/ThemePicker.tsx) ----------
+
+   iOS Settings → Display & Brightness: an inset-grouped card on the grouped
+   background holding two phones, one per theme, with a selection circle under
+   each, and an Automatic switch below a hairline. A sheet on a phone, a
+   popover on a laptop; the same panel in both. */
 
 .theme-btn[data-open='true'] {
-  background: var(--surface-2);
+  background: var(--fill-strong);
   color: var(--on-surface);
 }
 
-/* PopMenu's shell clips; the panel is what scrolls, so the heading of a long
-   list on a short phone is one flick away rather than off the top. */
-.theme-panel {
-  flex: 1 1 auto;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-4);
-  padding: var(--sp-4);
-  overflow-y: auto;
-  overscroll-behavior: contain;
+/* Settings' grouped page: grey under white cards in light; in dark the panel
+   is the elevated grey and the card one step above it. */
+.appear-sheet,
+.appear-sheet .sheet-head,
+.menu.appear-pop {
+  background: light-dark(var(--canvas), var(--surface));
 }
 
-.theme-head {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.theme-head h2 {
+.appear-head {
   margin: 0;
+  padding: var(--sp-4) var(--sp-5) 0;
   font-family: var(--font-display);
-  font-size: var(--fs-xl);
-  font-weight: 600;
-  line-height: 1.2;
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-display);
 }
 
-.theme-head span {
-  font-size: var(--fs-xs);
-  color: var(--on-surface-variant);
+.appear {
+  padding: var(--sp-3) var(--sp-4) var(--sp-4);
 }
 
-.theme-groups {
+.appear-sheet .appear {
+  padding: 0 var(--sp-5) var(--sp-6);
+}
+
+.appear-card {
+  overflow: hidden;
+  border-radius: var(--r-md);
+  background: light-dark(var(--surface), var(--surface-2));
+}
+
+.appear-opts {
+  display: flex;
+  justify-content: space-evenly;
+  padding: var(--sp-5) var(--sp-3) var(--sp-4);
+}
+
+.appear-opt {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-3);
-}
-
-.theme-group-label {
-  margin: 0 0 var(--sp-2);
-  font-size: var(--fs-xs);
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--on-surface-variant);
-}
-
-/* Three across in the panel's 452px, two on a phone — decided by the room,
-   not by a breakpoint. */
-.theme-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
+  align-items: center;
   gap: var(--sp-2);
-}
-
-.theme-grid-auto {
-  grid-template-columns: 1fr;
-}
-
-.theme-opt {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: var(--sp-2);
-  min-width: 0;
-  min-height: var(--ctl-lg);
-  padding: var(--sp-2);
-  border: 1px solid var(--outline);
-  border-radius: var(--r-lg);
-  background: var(--surface);
-  color: var(--on-surface);
-  text-align: left;
-  cursor: pointer;
-  transition: border-color var(--dur-fast) var(--ease-out),
-    background var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .theme-opt:hover {
-    border-color: var(--on-surface-faint);
-    background: var(--surface-hover);
-  }
-}
-
-.theme-opt:active {
-  transform: scale(0.98);
-  background: var(--surface-hover);
-}
-
-/* The chosen one: a 2px accent edge (border + inset), so it reads without
-   colour too — the check mark beside the name says the same thing. */
-.theme-opt[aria-checked='true'] {
-  border-color: var(--primary);
-  box-shadow: inset 0 0 0 1px var(--primary);
-}
-
-.theme-grid-auto .theme-opt {
-  flex-direction: row;
-  align-items: center;
-  gap: var(--sp-3);
-}
-
-.theme-grid-auto .sw-auto {
-  flex: none;
-  width: 184px;
-}
-
-.theme-opt-text {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  min-width: 0;
-}
-
-.theme-opt-name {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-1);
-  font-size: var(--fs-base);
-  font-weight: 600;
-}
-
-.theme-opt-name .icon {
-  color: var(--primary);
-}
-
-.theme-opt-note {
-  font-size: var(--fs-xs);
-  color: var(--on-surface-variant);
-  /* Two lines at most, for a longer translation or a narrow phone. */
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
-}
-
-/* The app in miniature. Everything here reads tokens, and the element carries
-   the theme's own `data-theme`, so these are that theme's real colours. Fixed
-   radii and sizes: a preview should not inherit the *current* theme's shape. */
-.theme-swatch {
-  display: flex;
-  flex-direction: column;
-  height: 54px;
-  border: 1px solid var(--outline);
-  border-radius: 6px;
-  background: var(--canvas);
-  overflow: hidden;
-}
-
-.sw-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex: none;
-  height: 15px;
-  padding: 0 6px;
-  border-bottom: 1px solid var(--outline-faint);
-  background: var(--surface);
-}
-
-.sw-mark {
-  width: 18px;
-  height: 4px;
-  border-radius: 2px;
-  background: var(--on-surface);
-}
-
-.sw-btn {
-  width: 16px;
-  height: 7px;
-  border-radius: 2px;
-  background: var(--btn-bg);
-}
-
-.sw-rows {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 3px;
-  flex: 1;
-  padding: 0 4px;
-}
-
-.sw-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 4px;
-  height: 13px;
-  padding: 0 4px;
-  border-radius: 2px;
-}
-
-.sw-row-on {
-  background: var(--primary-container);
-  box-shadow: inset 2px 0 0 var(--primary);
-}
-
-.sw-txt {
-  flex: 0 1 34px;
-  height: 3px;
-  border-radius: 2px;
-  background: var(--on-surface-variant);
-}
-
-.sw-txt-short {
-  flex-basis: 22px;
-}
-
-.sw-row b {
-  font-size: 8px;
-  font-weight: 700;
-  line-height: 1;
-  white-space: nowrap;
-}
-
-.sw-up {
-  color: var(--up);
-}
-
-.sw-down {
-  color: var(--down);
-}
-
-/* Auto: its light and dark halves side by side, one window split down the
-   middle. */
-.sw-auto {
-  flex-direction: row;
-  height: 54px;
-  border: 1px solid var(--outline);
-  border-radius: 6px;
-  overflow: hidden;
-}
-
-.sw-auto > .theme-swatch {
-  flex: 1;
-  min-width: 0;
-  height: 100%;
+  padding: var(--sp-1);
   border: 0;
-  border-radius: 0;
-}
-
-/* ---- accent ---- */
-
-.theme-accent {
-  padding-top: var(--sp-4);
-  border-top: 1px solid var(--outline-faint);
-}
-
-.theme-accent-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: var(--sp-2);
-}
-
-.theme-accent-head .theme-group-label {
-  margin: 0;
-}
-
-.theme-reset {
-  padding: var(--sp-1) var(--sp-2);
-  margin: calc(-1 * var(--sp-1)) calc(-1 * var(--sp-2));
-  border: 0;
-  border-radius: var(--r-sm);
+  border-radius: var(--r-md);
   background: none;
-  color: var(--primary);
-  font-size: var(--fs-sm);
-  font-weight: 600;
+  color: var(--on-surface);
+  font: inherit;
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: opacity var(--dur-fast) var(--ease-out);
 }
 
-@media (hover: hover) and (pointer: fine) {
-  .theme-reset:hover {
-    background: var(--surface-hover);
-  }
+.appear-opt:active {
+  opacity: 0.72;
 }
 
-.accent-row,
-.accent-chips {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--sp-2);
-}
-
-.accent-chip {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  padding: 0;
-  border: 1px solid var(--outline);
-  border-radius: 50%;
-  background: var(--surface);
-  color: var(--on-surface-variant);
-  cursor: pointer;
-  transition: border-color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .accent-chip:hover {
-    border-color: var(--on-surface-faint);
-  }
-}
-
-.accent-chip:active {
-  transform: scale(0.92);
-}
-
-/* Selected: a ring in ink, with a gap of the panel's own colour inside it, so
-   it reads on any dot — including one the same colour as the accent. */
-.accent-chip[aria-checked='true'],
-.accent-custom[data-on='true'] {
-  border-color: var(--on-surface);
-  box-shadow: inset 0 0 0 2px var(--surface-3);
-}
-
-.accent-dot {
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-}
-
-.accent-dot-theme {
-  background: var(--primary);
-}
-
-/* The native colour field, invisible over the chip: the system picker opens on
-   a tap anywhere on it, and the chip is what you see. */
-.accent-custom input {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  padding: 0;
-  border: 0;
-  opacity: 0;
-  cursor: pointer;
-}
-
-.accent-custom:focus-within {
+.appear-opt:focus-visible {
   outline: 2px solid var(--primary);
   outline-offset: 2px;
 }
 
-.theme-accent-note {
-  margin: var(--sp-2) 0 0;
-  font-size: var(--fs-xs);
+.appear-label {
+  margin-top: var(--sp-1);
+  font-size: var(--fs-md);
+}
+
+/* iOS's selection circle: an empty ring, or the filled tint with a white tick. */
+.appear-radio {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--r-full);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--on-surface-faint) 55%, transparent);
+  color: var(--btn-fg);
+  transition: background var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
+}
+
+.appear-opt[aria-checked='true'] .appear-radio {
+  background: var(--btn-bg);
+  box-shadow: none;
+}
+
+/* The miniature app. Only roles from themes.css in here: they are declared on
+   the `data-theme` block, so they re-scope to the frame's theme. Tokens derived
+   in :root (--fill, the glass) were resolved there and would show the page's
+   theme instead. */
+.appear-phone {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 72px;
+  height: 148px;
+  padding: 16px 6px 6px;
+  border-radius: 14px;
+  background: var(--canvas);
+  box-shadow: 0 0 0 1px var(--outline), var(--elev-1);
+}
+
+.ap-title,
+.ap-search,
+.appear-phone b {
+  display: block;
+}
+
+.ap-title {
+  width: 58%;
+  height: 6px;
+  margin-bottom: 1px;
+  border-radius: 3px;
+  background: var(--on-surface);
+}
+
+.ap-search {
+  height: 8px;
+  margin-bottom: 2px;
+  border-radius: var(--r-full);
+  background: var(--surface-2);
+}
+
+.ap-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--surface);
+}
+
+.ap-row b {
+  width: 42%;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--on-surface-faint);
+}
+
+.ap-row .ap-up,
+.ap-row .ap-down {
+  width: 13px;
+  height: 7px;
+  background: var(--up);
+}
+
+.ap-row .ap-down {
+  background: var(--down);
+}
+
+.ap-tabs {
+  display: flex;
+  align-items: center;
+  margin-top: auto;
+  height: 12px;
+  padding: 0 4px;
+  border-radius: var(--r-full);
+  background: var(--surface);
+}
+
+.ap-tabs b {
+  width: 16px;
+  height: 6px;
+  border-radius: var(--r-full);
+  background: var(--primary);
+}
+
+/* A Settings row: the whole row is the switch's label; the hairline starts at
+   the text inset, as iOS's does. */
+.appear-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  min-height: 48px;
+  margin-left: var(--sp-4);
+  padding: var(--sp-2) var(--sp-3) var(--sp-2) 0;
+  border-top: 0.5px solid var(--outline);
+  font-size: var(--fs-md);
+  cursor: pointer;
+}
+
+/* The iOS switch, on the native checkbox. On is the tint, not iOS green:
+   green here means the market. */
+.ios-switch {
+  position: relative;
+  flex: none;
+  width: 51px;
+  height: 31px;
+  margin: 0;
+  border-radius: var(--r-full);
+  background: var(--fill-strong);
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+  transition: background var(--dur) var(--ease-out);
+}
+
+.ios-switch::before {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 27px;
+  height: 27px;
+  border-radius: var(--r-full);
+  background: var(--btn-fg);
+  box-shadow: var(--seg-shadow);
+  transition: transform var(--dur-slow) var(--ease-ios);
+}
+
+.ios-switch:checked {
+  background: var(--btn-bg);
+}
+
+.ios-switch:checked::before {
+  transform: translateX(20px);
+}
+
+.ios-switch:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.appear-note {
+  margin: var(--sp-2) var(--sp-4) 0;
+  font-size: var(--fs-sm);
   color: var(--on-surface-faint);
 }
 
-@media (pointer: coarse) {
-  .accent-chip {
-    width: var(--ctl-lg);
-    height: var(--ctl-lg);
+/* The narrowest phones: a little less inset, so "58% of priced" fits a third
+   of 320px rather than ellipsing. */
+@media (max-width: 359px) {
+  .stat {
+    padding-inline: var(--sp-2);
+  }
+}
+
+/* ---------- loading layouts (src/components/Skeleton.tsx) ---------- */
+
+/* What is being fetched, said once above the shapes. */
+.sk-caption {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: var(--sp-3) var(--sp-4);
+  font-size: var(--fs-sm);
+  color: var(--on-surface-faint);
+}
+
+/* Wide: table lines, one bone per column, in the table's own card. */
+.sk-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.sk-row {
+  display: grid;
+  grid-template-columns: 1.1fr 0.7fr 2fr 0.8fr 0.5fr 1.2fr repeat(4, 0.7fr);
+  align-items: center;
+  gap: var(--sp-5);
+  height: 48px;
+  padding: 0 var(--sp-4);
+  border-top: 1px solid var(--outline-faint);
+}
+
+.sk-line,
+.sk-figs {
+  display: contents;
+}
+
+.sk-row .sk {
+  width: 72%;
+  height: 10px;
+}
+
+.sk-row .sk-name {
+  width: 88%;
+}
+
+.sk-row .sk-badge {
+  width: 100%;
+  height: 16px;
+  border-radius: var(--r-sm);
+}
+
+/* The summary figures and their captions. */
+.sk-stat {
+  width: 64px;
+  height: 22px;
+  margin: 3px 0;
+  border-radius: var(--r-sm);
+}
+
+.sk-stat-sub {
+  width: 84px;
+  max-width: 100%;
+  height: 10px;
+  margin-top: 4px;
+}
+
+/* A fact's label and value, at their own text sizes. */
+.sk-dt {
+  width: 56%;
+  height: 10px;
+  margin: 3px 0 7px;
+}
+
+.sk-dd {
+  width: 40%;
+  height: 14px;
+}
+
+/* The chart's footprint: its status line and plot, at the plot's height. */
+.chart-loading {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--sp-3);
+  height: 336px;
+  margin: var(--sp-2) var(--sp-4);
+  border-radius: var(--r-md);
+  background: var(--fill);
+  font-size: var(--fs-sm);
+  color: var(--on-surface-faint);
+}
+
+/* Text rows (the alerts): a title line and a longer one under it. */
+.sk-lines {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  padding: var(--sp-4);
+}
+
+.sk-lines-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.sk-l1 {
+  width: 45%;
+  height: 12px;
+}
+
+.sk-l2 {
+  width: 85%;
+  height: 10px;
+}
+
+/* Phone: the grouped list, row for row the shape of the stock rows. */
+@media (max-width: 700px) {
+  .sk-caption {
+    padding: var(--sp-2) var(--sp-1) var(--sp-3);
   }
 
-  .theme-reset {
-    min-height: var(--ctl-lg);
-    margin-block: -14px;
+  .sk-wrap {
+    padding: var(--sp-2) var(--gutter) var(--sp-3);
+  }
+
+  .sk-list {
+    overflow: hidden;
+    border-radius: var(--r-lg);
+    background: var(--surface);
+  }
+
+  .sk-row {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--sp-2);
+    height: auto;
+    padding: var(--sp-4);
+    border-top: 0;
+  }
+
+  .sk-row + .sk-row::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: var(--sp-4);
+    right: 0;
+    height: 0.5px;
+    background: var(--outline);
+  }
+
+  .sk-line {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sp-3);
+  }
+
+  .sk-figs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.3fr);
+    gap: var(--sp-2);
+    margin-top: var(--sp-2);
+  }
+
+  .sk-row .sk-sym {
+    width: 38%;
+    height: 17px;
+  }
+
+  .sk-row .sk-price {
+    width: 18%;
+    height: 17px;
+  }
+
+  .sk-row .sk-name {
+    width: 55%;
+    height: 11px;
+  }
+
+  .sk-row .sk-pill {
+    width: 76px;
+    height: 24px;
+    border-radius: var(--r-sm);
+  }
+
+  .sk-sig {
+    justify-content: flex-start;
+    margin-top: var(--sp-2);
+  }
+
+  .sk-row .sk-badge {
+    width: 42px;
+    height: 20px;
+  }
+
+  .sk-row .sk-text {
+    width: 46%;
+    height: 11px;
+  }
+
+  .sk-figs .sk {
+    width: 70%;
+    height: 28px;
   }
 }
 
@@ -7269,72 +7717,15 @@ a.screen-count {
    Each of these was found by running the app at that size, not by reading the
    stylesheet; the size it broke at is in the comment. */
 
-/* The header's account controls, where the header is short of room: under
-   1100px (the search, the theme, the refresh button, the name and Sign out
-   stopped fitting on one line at about 920px) and beside the docked drawer
-   (at 1440px it pushed Sign out onto a second line). The name moves into
-   Sign out's tooltip and accessible name; Sign out becomes a square icon. */
-.signout {
-  gap: var(--sp-2);
-}
-
-@media (max-width: 1100px) {
-  .whoami {
-    display: none;
-  }
-
-  .signout {
-    aspect-ratio: 1;
-    padding: 0;
-  }
-
-  .signout-label {
-    display: none;
-  }
-}
-
-.app[data-docked] .whoami,
-.app[data-docked] .signout-label {
+/* Beside the docked drawer the header is short of room: at 1440px Sign out
+   dropped onto a second line. The name goes (it's back when the drawer
+   closes) and the search may narrow; Sign out keeps its label. */
+.app[data-docked] .whoami {
   display: none;
-}
-
-.app[data-docked] .signout {
-  aspect-ratio: 1;
-  padding: 0;
 }
 
 .app[data-docked] .search {
   min-width: 180px;
-}
-
-/* The pager on a small phone: at 360px it broke onto two rows and, sticky
-   above the tab bar, took a sixth of the screen. One row — tighter arrows and
-   a smaller range — still with 44px-tall targets. */
-@media (max-width: 420px) {
-  .pagebar {
-    flex-wrap: nowrap;
-    gap: var(--sp-2);
-  }
-
-  .pagebar-group {
-    gap: 2px;
-  }
-
-  .pagebar .page-btn {
-    width: 40px;
-  }
-
-  .pagebar-range {
-    font-size: var(--fs-xs);
-  }
-}
-
-/* Under 370px (a 360px Android) even 40 does not fit the row; 36 wide, still
-   44 tall, still well past the 24px WCAG 2.2 floor. */
-@media (max-width: 370px) {
-  .pagebar .page-btn {
-    width: 36px;
-  }
 }
 
 /* The drawer's pinned price, inset to match the phone header's padding. */
@@ -7433,25 +7824,4 @@ a.screen-count {
    over the track's own edge and was clipped by the filter row's scroller. */
 .segmented button:focus-visible {
   outline-offset: -2px;
-}
-
-/* Reload: the words where there is room, the arrows where there is not. Under
-   480px the words were what truncated the count line to "3,195 compani…". */
-.reload-icon {
-  display: none;
-}
-
-@media (max-width: 480px) {
-  .reload {
-    aspect-ratio: 1;
-    padding: 0;
-  }
-
-  .reload-icon {
-    display: block;
-  }
-
-  .reload-label {
-    display: none;
-  }
 }

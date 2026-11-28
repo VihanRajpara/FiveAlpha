@@ -5,62 +5,47 @@
   <meta charset="UTF-8" />
   <!-- viewport-fit=cover hands the notch and home-indicator areas to the page;
        every inset in index.css honours env(safe-area-inset-*). -->
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
   <title>FiveAlpha — NSE Listed Shares</title>
   <meta name="description"
     content="Every share listed on the NSE cash market, with live prices, F&amp;O eligibility and market-cap classification." />
-  <!-- Auto's two grounds (Geist Light, Geist Dark) until a theme is chosen; after
+  <!-- Auto's two grounds (FiveAlpha, FiveAlpha Night) until a theme is chosen; after
        that the pre-paint script below, and src/lib/theme.ts, write the active
        theme's canvas into both. -->
-  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#fafafa" />
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f2f2f7" />
   <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000" />
 
   <!-- The mark is artwork, not paths, so there is no SVG favicon to prefer;
        the .ico carries its own bitmap at every size down to 16. -->
-  <link rel="icon" href="/favicon.ico?v=11" sizes="16x16 32x32 48x48 64x64 128x128 256x256" />
-  <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=11" />
+  <link rel="icon" href="/favicon.ico?v=12" sizes="16x16 32x32 48x48 64x64 128x128 256x256" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=12" />
   <link rel="manifest" href="/site.webmanifest" />
   <meta name="apple-mobile-web-app-title" content="FiveAlpha" />
-  <!-- The saved theme, applied before first paint so no frame is ever in the
-       wrong one. Reads the keys src/lib/theme.ts writes; the Auto pair and the
-       legacy map must match src/themes/index.ts. Everything else — an
-       unknown id, a cached accent fitted to another theme — is corrected by
-       the app once it starts. -->
+  <!-- The saved appearance (System, Light or Dark), applied before first
+       paint so no frame is ever in the wrong theme. Reads the keys
+       src/lib/theme.ts writes, the same way: an id from the old theme
+       catalogue keeps its scheme (RETIRED_DARK in src/themes/index.ts). -->
   <script>
     (function () {
-      var root = document.documentElement, pref = 'auto', accent = null, color = null;
+      var root = document.documentElement, pref = 'auto', color = null;
       try {
         pref = localStorage.getItem('nse.theme') || 'auto';
-        accent = JSON.parse(localStorage.getItem('nse.accent') || 'null');
         color = localStorage.getItem('nse.theme-color');
       } catch (e) { }
-      // Retired ids, mapped to their successors (LEGACY in src/themes/index.ts).
-      pref = {
-        system: 'auto', light: 'geist-light', dark: 'geist-dark', porcelain: 'geist-light',
-        monochrome: 'geist-light', contrast: 'primer-light', newsprint: 'rose-pine-dawn',
-        sandstone: 'rose-pine-dawn', graphite: 'geist-dark', ink: 'terminal-amber',
-        terminal: 'terminal-amber', midnight: 'tokyo-night', fjord: 'nord',
-        forest: 'catppuccin-mocha', dusk: 'catppuccin-mocha'
-      }[pref] || pref;
-      var id = pref === 'auto'
-        ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'geist-dark' : 'geist-light')
-        : pref;
-      root.setAttribute('data-theme', id);
-      if (accent && accent.theme === id && accent.tokens) {
-        for (var k in accent.tokens) root.style.setProperty(k, accent.tokens[k]);
-        root.setAttribute('data-accent', accent.hex);
+      if (pref === 'system') pref = 'auto';
+      else if (pref !== 'auto' && pref !== 'light' && pref !== 'dark') {
+        pref = (' fivealpha-dark clay-dark geist-dark indigo chart-dark primer-dimmed catppuccin-mocha' +
+          ' tokyo-night nord terminal-amber graphite ink terminal midnight fjord forest dusk ')
+          .indexOf(' ' + pref + ' ') >= 0 ? 'dark' : 'light';
       }
+      var dark = pref === 'dark' || (pref === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+      root.setAttribute('data-theme', dark ? 'fivealpha-dark' : 'fivealpha-light');
       if (color && pref !== 'auto') {
         var metas = document.querySelectorAll('meta[name="theme-color"]');
         for (var i = 0; i < metas.length; i++) metas[i].setAttribute('content', color);
       }
     })();
   </script>
-  <!-- Self-hosted and subset (see the @font-face rules in src/index.css).
-       The body face is preloaded — it sets every row. The display face is not:
-       it would compete with the script that renders the page, and its
-       metric-matched fallback (index.css) means the swap moves nothing. -->
-  <link rel="preload" href="/fonts/plex-sans.woff2" as="font" type="font/woff2" crossorigin />
   <!-- The marks are CSS masks, which the browser only finds once styles are
        computed — and the stacked one is the largest paint on the sign-in and
        loading screens. Masks are fetched in CORS mode, so `crossorigin` is what
@@ -81,7 +66,15 @@
 </head>
 
 <body>
-  <div id="root"></div>
+  <div id="root">
+      <!-- The launch screen: on screen from the first paint (the stylesheet is
+           a <link> in the built page), replaced when React renders. Same
+           markup as Boot in src/main.tsx. -->
+      <div class="boot" aria-busy="true" aria-label="Loading FiveAlpha">
+        <div class="brand-splash boot-mark"></div>
+        <div class="spinner"></div>
+      </div>
+    </div>
   <script type="module" src="/src/main.tsx"></script>
 </body>
 

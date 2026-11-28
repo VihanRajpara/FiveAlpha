@@ -345,10 +345,10 @@ export function CandleChart({
       stopRef.current?.applyOptions({ color: c.accent });
       proxRef.current?.applyOptions({ color: c.accent });
     };
-    // A theme change writes `data-theme` (Auto included — src/lib/theme.ts
-    // re-resolves it when the OS flips), a custom accent writes `data-accent`.
+    // A theme change writes `data-theme` (System included — src/lib/theme.ts
+    // re-resolves it when the OS flips).
     const mo = new MutationObserver(apply);
-    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-accent'] });
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
     const mq = window.matchMedia('(prefers-color-scheme: dark)');
     mq.addEventListener('change', apply);
     return () => {

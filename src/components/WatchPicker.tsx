@@ -230,6 +230,7 @@ function WatchMenu({
             maxLength={40}
             placeholder="Name this list"
             aria-label="New watchlist name"
+            enterKeyHint="done"
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={(e) => {
               // Stopped before the menu's own handler: keys typed into a field

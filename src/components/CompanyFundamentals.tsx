@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { FactsSkeleton } from './Skeleton';
 import { fetchCompany, type CompanyDetail } from '../lib/company';
 import type { Security } from '../types';
 
@@ -93,10 +94,12 @@ export function CompanyFundamentals({ security }: { security: Security }) {
 
   if (loading) {
     return (
-      <div className="center-msg" style={{ padding: '32px 12px' }}>
-        <div className="spinner" />
-        Reading screener.in…
-      </div>
+      <section className="company">
+        <div className="company-head">
+          <h3>Fundamentals</h3>
+        </div>
+        <FactsSkeleton label="Reading screener.in" count={6} />
+      </section>
     );
   }
 
