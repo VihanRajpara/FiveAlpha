@@ -547,15 +547,16 @@ export function StockTable({
   // Re-sorting or paging while scrolled halfway down would otherwise leave the
   // user in the middle of the new list, hiding the rows they just asked for.
   // On mobile the scroller is the page, so the list is scrolled back into view
-  // instead — `scroll-margin-top` keeps it clear of the sticky sort bar. The
-  // first run is skipped: on mobile it would scroll the header off screen
-  // before the user has touched anything.
-  const settled = useRef(false);
+  // instead — `scroll-margin-top` keeps it clear of the sticky sort bar. Only
+  // an actual change scrolls: compared with the last values rather than
+  // skipping a "first run", because StrictMode runs a mount's effects twice
+  // and a skip-once flag let the second through — on a phone, the page loaded
+  // with the header scrolled off screen before anyone had touched it.
+  const last = useRef({ sorting, pageIndex: pagination.pageIndex });
   useEffect(() => {
-    if (!settled.current) {
-      settled.current = true;
-      return;
-    }
+    const prev = last.current;
+    last.current = { sorting, pageIndex: pagination.pageIndex };
+    if (prev.sorting === sorting && prev.pageIndex === pagination.pageIndex) return;
     if (virtualise) scrollRef.current?.scrollTo({ top: 0 });
     else scrollRef.current?.scrollIntoView({ block: 'start' });
     // A new page or a new order replaces every row in one frame, which reads
