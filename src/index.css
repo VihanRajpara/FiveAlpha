@@ -6748,8 +6748,10 @@ a.screen-count {
     --tabbar-gap: max(10px, env(safe-area-inset-bottom, 0px));
     --nav-h: calc(var(--tabbar-h) + var(--tabbar-gap) + 8px);
     /* iOS's text styles, so a phone reads like an iPhone: caption 11 / 12,
-       footnote 13, subheadline 15, callout 16, body 17, title 20 / 22, large
-       title 34. The laptop keeps its denser, Mac-sized scale. */
+       footnote 13, subheadline 15, callout 16, body 17, title 20 / 22 / 28.
+       The screen titles take Title 1 (28) rather than Large Title (34): a
+       screener's first screen is its rows, not its name. The laptop keeps its
+       denser, Mac-sized scale. */
     --fs-micro: 11px;
     --fs-xs: 12px;
     --fs-sm: 13px;
@@ -6758,7 +6760,7 @@ a.screen-count {
     --fs-lg: 17px;
     --fs-xl: 20px;
     --fs-2xl: 22px;
-    --fs-3xl: 34px;
+    --fs-3xl: 28px;
   }
 
   /* ---- navigation bar ----

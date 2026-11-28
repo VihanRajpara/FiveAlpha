@@ -37,7 +37,7 @@ Rules:
 The system face: `-apple-system` (SF Pro, which switches between Text and Display by size on its own), then the platform UI font elsewhere. There are no webfonts in the house style. Figures are tabular via `.num`.
 
 - **Display** (`--font-display`, `--fw-display: 700`): large titles, big prices, stat values.
-- **Phone (≤700px), iOS text styles:** caption 11/12, footnote 13 (`--fs-sm`), subheadline 15 (`--fs-base`), callout 16, body 17 (`--fs-lg`), title 20/22, large title 34 (`--fs-3xl`).
+- **Phone (≤700px), iOS text styles:** caption 11/12, footnote 13 (`--fs-sm`), subheadline 15 (`--fs-base`), callout 16, body 17 (`--fs-lg`), title 20/22, Title 1 28 (`--fs-3xl`) for the screen titles.
 - **Laptop:** the denser Mac scale (base 13).
 - Labels are sentence case. Inputs are ≥16px under touch, so iOS never zooms.
 
