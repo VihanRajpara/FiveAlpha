@@ -6765,24 +6765,33 @@ a.screen-count {
     --fs-3xl: 34px;
   }
 
-  /* ---- navigation bar: large title left, round buttons right ---- */
+  /* ---- navigation bar ----
+     Row 1, the toolbar: the brand at the left, round buttons at the right.
+     Row 2, the large title — the section's name, full width, so it never runs
+     under a button. Then the count, then the search field. `.brand` steps
+     aside (`display: contents`) so its three children can sit on different
+     rows of the one bar; the h1 still comes first in reading order. */
   .topbar {
-    align-items: flex-end;
+    align-items: center;
+    column-gap: var(--sp-2);
+    row-gap: 0;
     border-bottom: 0;
   }
 
-  /* The lockup gives way to the title; the heading keeps its text for anything
-     that reads rather than looks. */
+  .topbar .brand {
+    display: contents;
+  }
+
   .brand-logo {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
+    order: -1;
+    margin: 0 auto 0 0;
   }
 
   .large-title {
+    order: 2;
+    flex: 1 1 100%;
     display: block;
+    margin-top: var(--sp-3);
     font-family: var(--font-display);
     font-size: var(--fs-3xl);
     font-weight: 700;
@@ -6792,28 +6801,44 @@ a.screen-count {
   }
 
   .brand .count {
+    order: 3;
+    flex: 1 1 100%;
+    margin-top: 2px;
     font-size: var(--fs-sm);
     font-weight: 400;
     letter-spacing: 0;
     color: var(--on-surface-faint);
   }
 
+  .topbar .search {
+    order: 4;
+    margin-top: var(--sp-3);
+  }
+
   /* Toolbar buttons: iOS round buttons — grey for the quiet ones, the tint
-     for the one action. They sit on the title's baseline row. */
+     for the one action. */
   .topbar > .icon-btn,
   .topbar .theme-btn,
   .topbar .alerts-btn {
-    margin-bottom: 18px;
     background: var(--fill);
     color: var(--on-surface);
   }
 
-  .topbar > .btn {
-    margin-bottom: 18px;
+  /* One size for the whole toolbar, so bell, theme, reload and Sign out sit
+     on one line down to a 320px phone. */
+  .topbar > .icon-btn,
+  .topbar .theme-btn,
+  .topbar .alerts-btn,
+  .topbar > .btn:not(.ghost) {
+    width: 40px;
+    height: 40px;
+  }
+
+  .topbar > .btn.ghost {
+    height: 40px;
   }
 
   .topbar > .btn:not(.ghost) {
-    width: 36px;
     padding: 0;
   }
 
