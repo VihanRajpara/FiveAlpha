@@ -343,18 +343,6 @@ export default function App({
   const docked = useMediaQuery('(min-width: 1400px)');
 
   /**
-   * The topbar's first row has run out of room.
-   *
-   * Adding the alerts bell put another 48px (button + gap) on a row that already
-   * carried the brand, the theme toggle, the refresh button and sign-out — which
-   * moved the width at which the full lockup still fits from ~426px up to ~475px.
-   * Below this the refresh button drops to one word; the brand falls back to its
-   * monogram over the same span (see .brand-logo in index.css). Between them the
-   * row fits again down to where it did before the bell existed.
-   */
-  const tightBar = useMediaQuery('(max-width: 480px)');
-
-  /**
    * Whether this device is registered for alerts, and why not when it isn't.
    *
    * Retried here rather than only at sign-in. Registration used to happen at
@@ -984,34 +972,24 @@ export default function App({
 
         <ThemePicker />
 
-        {/* Named for what it actually does. In Supabase mode this re-reads the
-            quotes table — it does not fetch from Yahoo, so it cannot make
-            prices newer than whatever last wrote to the table. */}
-        <button
-          className="btn"
-          onClick={refreshQuotes}
-          disabled={refreshingQuotes || loading}
-          title={
-            sourceKind === 'supabase'
-              ? 'Re-reads the quotes table. New prices only arrive when sync-quotes or npm run seed:quotes writes them.'
-              : 'Fetches current prices from Yahoo Finance (~15 min delayed).'
-          }
-        >
-          <Icon name="refresh" size={16} weight={2} className={refreshingQuotes ? 'spin' : undefined} />
-          {/* A label beside the icon on a wide screen; on a phone the button is
-              an iOS round toolbar button and this is read, not shown. */}
-          <span className="btn-label">
-            {refreshingQuotes
-              ? sourceKind === 'supabase'
-                ? 'Reloading…'
-                : 'Refreshing…'
-              : tightBar
-                ? 'Reload'
-                : sourceKind === 'supabase'
-                  ? 'Reload from DB'
-                  : 'Refresh prices'}
-          </span>
-        </button>
+        {/* Only without Supabase. With it, prices arrive on their own — the
+            database announces each write and the page reads it, with a
+            one-minute poll as the fallback and a re-read on returning to the
+            tab — so a manual "reload from DB" could only repeat that. The direct
+            source has no such loop, and this is how its prices get fetched. */}
+        {sourceKind !== 'supabase' && (
+          <button
+            className="btn"
+            onClick={refreshQuotes}
+            disabled={refreshingQuotes || loading}
+            title="Fetches current prices from Yahoo Finance (~15 min delayed)."
+          >
+            <Icon name="refresh" size={16} weight={2} className={refreshingQuotes ? 'spin' : undefined} />
+            {/* A label beside the icon on a wide screen; on a phone the button
+                is an iOS round toolbar button and this is read, not shown. */}
+            <span className="btn-label">{refreshingQuotes ? 'Refreshing…' : 'Refresh prices'}</span>
+          </button>
+        )}
 
         {/* Rightmost, where an account control is looked for. Absent entirely
             when sign-in is off, rather than showing a button that would sign

@@ -3663,11 +3663,7 @@ body {
    that exists for exactly this was still waiting at 420px. Between there and
    475px the logo overflowed its shrunken box and ran under the buttons.
 
-   So the swap happens at 480px, and this is the only place it is stated. The
-   refresh button drops to one word over the same span, in App.tsx.
-
-   Below ~400px the row is tight with or without the bell, and both give way the
-   same way: `.btn` shrinks its label. That was true before this feature. */
+   So the swap happens at 480px, and this is the only place it is stated. */
 @media (max-width: 480px) {
   .brand-logo {
     height: 22px;
