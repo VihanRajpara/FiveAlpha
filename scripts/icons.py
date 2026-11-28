@@ -7,8 +7,12 @@ Two kinds of output:
 * `public/brand/*.png` — alpha-only masks of each lockup. The page paints them
   in its own ink through `mask-image`, so one file serves both themes.
 * `public/icon-*.png`, favicon, apple-touch — the installed-app icon: the SA
-  monogram in newsprint cream on a warm-ink tile, with the amber rule the app
-  uses to mark a section. Same three colours as the interface.
+  monogram in the brand gold on a warm-ink tile, with the amber rule beneath
+  it. The gold is the logo's own (`--brand-hi` → `--brand-lo`, dark theme), so
+  the home-screen icon and the mark in the app header match.
+
+After changing these, bump the `?v=` on every icon URL in index.html and
+public/site.webmanifest, or browsers keep the old files.
 
 Pillow rather than sharp, because sharp wants Node >=20 and this project is
 pinned to 18.
@@ -51,12 +55,13 @@ def brandmask(src, dst):
 # ---------- app icon ----------
 
 INK = (27, 25, 21)       # --on-surface, light theme: the tile
-CREAM = (237, 233, 225)  # --on-surface, dark theme: the mark
+GOLD_HI = (255, 204, 120)  # --brand-hi, dark theme: the mark's top
+GOLD_LO = (242, 170, 69)   # --brand-lo, dark theme: the mark's foot
 AMBER = (242, 170, 69)   # --primary, dark theme: the rule under it
 
 
 def squared():
-    """The monogram mask, printed cream on an ink square with an amber rule
+    """The monogram mask, printed gold on an ink square with an amber rule
     beneath it, the pair centred as one group. Computed once at a large size;
     every icon below is a resize of it."""
     global _squared
@@ -71,7 +76,11 @@ def squared():
     out = Image.new('RGB', (side, side), INK)
     x = (side - mask.width) // 2
     y = (side - group_h) // 2
-    out.paste(Image.new('RGB', mask.size, CREAM), (x, y), mask)
+    # The mark in gold, top to bottom, as the header paints it.
+    gold = Image.linear_gradient('L').resize(mask.size)
+    gold = Image.merge('RGB', [gold.point(lambda v, a=a, b=b: round(a + (b - a) * v / 255))
+                               for a, b in zip(GOLD_HI, GOLD_LO)])
+    out.paste(gold, (x, y), mask)
     rule_w = round(side * 0.2)
     ry = y + mask.height + rule_gap
     ImageDraw.Draw(out).rectangle([x, ry, x + rule_w, ry + rule_h - 1], fill=AMBER)

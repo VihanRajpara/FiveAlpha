@@ -2,7 +2,7 @@ import { lazy, StrictMode, Suspense, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Login } from './components/Login';
 import { NotFound } from './components/NotFound';
-import { authEnabled, currentUser, logout, type User } from './lib/auth';
+import { authEnabled, currentUser, endStaleSession, logout, type User } from './lib/auth';
 import './index.css';
 // After index.css: the theme blocks override its defaults at equal specificity.
 import './themes/themes.css';
@@ -17,7 +17,10 @@ import { installMotion } from './lib/motion';
  */
 const loadApp = () => import('./App');
 const App = lazy(loadApp);
-if (!authEnabled || currentUser()) void loadApp();
+
+/** A session from an earlier release, signed out before anything reads it. */
+const signedOut = endStaleSession();
+if (!authEnabled || (!signedOut && currentUser())) void loadApp();
 
 /** The page is one screen; anything but its root is a dead link. */
 const KNOWN_PATHS = new Set(['/', '/index.html']);
@@ -42,7 +45,7 @@ function Boot() {
  * before any of this existed.
  */
 function Root() {
-  const [user, setUser] = useState<User | null>(currentUser);
+  const [user, setUser] = useState<User | null>(() => (signedOut ? null : currentUser()));
 
   if (!KNOWN_PATHS.has(location.pathname)) return <NotFound path={location.pathname} />;
   if (authEnabled && !user) return <Login onSignedIn={setUser} />;

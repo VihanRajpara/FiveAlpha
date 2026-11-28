@@ -20,6 +20,15 @@ const KEY = 'fivealpha:user';
  */
 const LAST_KEY = 'fivealpha:last-username';
 
+/**
+ * Bump to sign every device out on its next visit, for a release that has to
+ * start from the sign-in form. A session saved under any other version (or
+ * before this existed) is ended at start-up — see `endStaleSession` in auth.ts.
+ *
+ * 1 — Nov 2026: the iOS redesign.
+ */
+const SESSION_VERSION = 1;
+
 export interface User {
   username: string;
 }
@@ -46,9 +55,20 @@ export function lastUsername(): string | null {
   }
 }
 
+/** A session is stored, from before the current `SESSION_VERSION`. */
+export function sessionIsStale(): boolean {
+  try {
+    const raw = localStorage.getItem(KEY);
+    return raw !== null && (JSON.parse(raw) as { v?: number })?.v !== SESSION_VERSION;
+  } catch {
+    // Unparseable: stale too — it cannot be a session this release wrote.
+    return true;
+  }
+}
+
 export function saveSession(user: User): void {
   try {
-    localStorage.setItem(KEY, JSON.stringify(user));
+    localStorage.setItem(KEY, JSON.stringify({ ...user, v: SESSION_VERSION }));
     localStorage.setItem(LAST_KEY, user.username);
   } catch {
     // No storage: signed in for this tab only, which still works.

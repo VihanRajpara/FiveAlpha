@@ -1,5 +1,5 @@
 import { supabase } from './supabaseClient';
-import { saveSession, clearSession, type User } from './session';
+import { saveSession, clearSession, sessionIsStale, type User } from './session';
 import { forgetDevice, registerDevice } from './push';
 
 /**
@@ -88,4 +88,24 @@ export async function login(username: string, pin: string): Promise<User | strin
 export async function logout(): Promise<void> {
   await forgetDevice();
   clearSession();
+}
+
+/**
+ * A session from before `SESSION_VERSION` (session.ts), ended once at start-up
+ * so the person signs in again. True when there was one: the gate then opens on
+ * the form straight away.
+ *
+ * The device is forgotten for push first, as `logout` does, because that delete
+ * is authorised by the session it is about to clear. It runs in the background
+ * rather than holding the form back, and the session is cleared only if it is
+ * still the stale one — a quick sign-in in the meantime must not be wiped.
+ */
+export function endStaleSession(): boolean {
+  if (!authEnabled || !sessionIsStale()) return false;
+  void forgetDevice()
+    .catch(() => undefined)
+    .then(() => {
+      if (sessionIsStale()) clearSession();
+    });
+  return true;
 }
