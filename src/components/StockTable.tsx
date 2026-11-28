@@ -339,37 +339,37 @@ function SignalStrip({ ticker, price }: { ticker: string; price: number | null |
   }
 
   const gap = signalGapPct(signal, price);
+  /* One line: the verdict and its price, how far the share has moved since,
+     how long ago, and the confidence at the end. The gap sits right after the
+     signal price, so it reads as "from there" and never as the day's change
+     on the line above. The date is the detail behind the age; the stock sheet
+     shows it. */
   return (
     <div className={`sig-strip ${signal.side === 'BUY' ? 'up' : 'down'}`}>
-      <span className="sig-strip-head">
-        <span className="sig-badge">{signal.side}</span>
-        <span className="num sig-strip-at">{formatPrice(signal.price)}</span>
-        {/* The confidence in the flip, banded. Never colour alone — the word is
-            the reading and the number is the detail behind it. */}
-        <span
-          className={`sig-score sig-conf-${scoreLabel(signal.score).toLowerCase()}`}
-          title={signalHint(signal)}
-        >
-          {scoreLabel(signal.score)} {signal.score}
-        </span>
-      </span>
-
+      <span className="sig-badge">{signal.side}</span>
+      <span className="num sig-strip-at">{formatPrice(signal.price)}</span>
       <span className="sig-strip-when">
         {gap !== null && (
           <>
-            {/* The colour is back on this figure. It carried no colour while the
-                bar sat above it — the bar was the thing saying which way and how
-                far — and with the bar gone this is the only place that says it. */}
-            <b className={`num ${gap >= 0 ? 'up' : 'down'}`}>{formatGap(gap)}</b> from signal ·{' '}
+            <b className={`num ${gap >= 0 ? 'up' : 'down'}`}>{formatGap(gap)}</b>
+            <span className="sr-only"> from signal</span>
           </>
         )}
-        {/* Bars, not days: 20 sessions is a calendar month. The column used to
-            print "20d" for both. Ahead of the date, because "how stale is this
-            verdict" is the question being asked and the calendar date is the
-            detail behind it. */}
-        {signal.age === 0 ? 'today' : `${signal.age} ${signal.age === 1 ? 'bar' : 'bars'}`} ·{' '}
-        {formatDate(signal.date)}
-        {signal.provisional && ' · live'}
+        {/* Bars, not days: 20 sessions is a calendar month. Its own span so the
+            narrowest phones can drop it whole rather than clip it. */}
+        <span className="sig-strip-age">
+          {gap !== null && ' · '}
+          {signal.age === 0 ? 'today' : `${signal.age} ${signal.age === 1 ? 'bar' : 'bars'}`}
+          {signal.provisional && ' · live'}
+        </span>
+      </span>
+      {/* The confidence in the flip, banded. Never colour alone — the word is
+          the reading and the number is the detail behind it. */}
+      <span
+        className={`sig-score sig-conf-${scoreLabel(signal.score).toLowerCase()}`}
+        title={signalHint(signal)}
+      >
+        {scoreLabel(signal.score)} {signal.score}
       </span>
     </div>
   );
@@ -398,23 +398,26 @@ function SignalStrip({ ticker, price }: { ticker: string; price: number | null |
  */
 function MapoMeter({ ticker }: { ticker: string }) {
   const { mapo } = useSignal(ticker);
-  if (!mapo) return null;
+  // Holds its column with a dash, so the figures beside it never shift left.
+  if (!mapo) return <Metric label="MAPO" value={undefined} />;
 
   const strong = mapo.above > MAPO_MID;
   return (
-    <div
-      className={`mapo ${strong ? 'up' : 'down'}`}
+    <span
+      className={`metric mapo ${strong ? 'up' : 'down'}`}
       title={`Above ${mapo.above.toFixed(1)}% of its ${MAPO.minLength}–${MAPO.maxLength} day averages`}
     >
-      <span className="mapo-label">MAPO</span>
-      {/* The figure is printed beside it, so the track is decoration to a
-          screen reader and says so. */}
-      <span className="mapo-track" aria-hidden>
-        <i className="mapo-fill" style={{ width: `${Math.max(mapo.above, 1.5)}%` }} />
-        <i className="mapo-mid" />
-      </span>
-      <b className="num mapo-value">{mapo.above.toFixed(0)}</b>
-    </div>
+      <b className="num mapo-value">
+        {mapo.above.toFixed(0)}
+        {/* The figure is printed beside it, so the track is decoration to a
+            screen reader and says so. */}
+        <span className="mapo-track" aria-hidden>
+          <i className="mapo-fill" style={{ width: `${Math.max(mapo.above, 1.5)}%` }} />
+          <i className="mapo-mid" />
+        </span>
+      </b>
+      MAPO
+    </span>
   );
 }
 
@@ -985,21 +988,16 @@ export function StockTable({
           </div>
 
           {/**
-            * The bottom band: the signal, then the figures behind it.
-            *
-            * Both take the full width on their own line. Side by side they had
-            * ~110px each on a 320px phone, which is where the metric labels
-            * were being clipped.
-            *
-            * The rail is unconditional: RSI, ROCE and market cap are columns of
-            * the dataset (see `metricOf`), so every row has them from load.
+            * The bottom band: the signal on one line, then the four figures
+            * in fixed columns — MAPO first, with its meter beside the number.
+            * The columns are unconditional: RSI, ROCE and market cap are
+            * columns of the dataset (see `metricOf`), so every row has them.
             */}
           <div className="stack-foot">
             <SignalStrip ticker={row.original.ticker} price={q?.price} />
 
-            <MapoMeter ticker={row.original.ticker} />
-
             <span className="stack-screen">
+              <MapoMeter ticker={row.original.ticker} />
               <Metric label="RSI(M)" value={rsi?.toFixed(0)} />
               <Metric label="ROCE" value={roce === undefined ? undefined : `${roce.toFixed(0)}%`} />
               <Metric label="M.Cap ₹Cr" value={mcap === undefined ? undefined : formatCrore(mcap)} />

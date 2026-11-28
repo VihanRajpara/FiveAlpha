@@ -2704,41 +2704,25 @@ body {
 }
 
 /**
- * The phone row: three bands down the card, not two columns across it.
- *
- * The old two-column shape gave the price, the day's change and the entire
- * signal a right-hand gutter about a third of the row wide — which is what
- * crammed a badge, a price and a percentage onto one 120px line. Each band now
- * has the full width, and the pairs that belong together (symbol/price,
- * name/change) sit on a line of their own.
+ * The phone row, as iOS Stocks draws one: symbol over company on the left,
+ * price over the day's change on the right. Then the screener's own two lines:
+ * the signal, and four figures in fixed columns.
  */
 .tr.row-stack {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-2);
+  gap: 2px;
   padding: var(--sp-3) var(--gutter);
 }
 
-/**
- * The bottom band: the verdict, then the figures behind it, each on its own
- * full-width line.
- *
- * They used to share a line — metrics left, signal right — which on a 320px
- * phone is about 110px each, and 110px is where `10Y HIGH` starts clipping.
- * Stacking them costs one line of card height and buys both of them the width
- * they need.
- *
- * The hairline is what turns stacked lines into a card with a head and a body.
- * Fainter than the rule between rows, or the list stops reading as rows.
- */
+/* The signal, then the figures. Spacing, not a rule, sets it off from the
+   Stocks-style head: the rows themselves are divided by hairlines. */
 .stack-foot {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-3);
+  gap: var(--sp-2);
   min-width: 0;
-  margin-top: 2px;
-  padding-top: var(--sp-2);
-  border-top: 1px solid var(--outline-faint);
+  margin-top: var(--sp-2);
 }
 
 /* Identity on the left, its number on the right. */
@@ -2756,8 +2740,8 @@ body {
   gap: var(--sp-2);
   min-width: 0;
   font-family: var(--font-sans);
-  font-size: var(--fs-md);
-  font-weight: 700;
+  font-size: var(--fs-lg);
+  font-weight: 600;
   letter-spacing: -0.01em;
 }
 
@@ -2772,58 +2756,36 @@ body {
 }
 
 /**
- * Fixed columns, not a wrapping row.
- *
- * Laid out inline, each metric started wherever the one before it ended, so
- * `10Y HIGH` sat at a different x on every row and the list had nothing to scan
- * down. A column edge is the thing that actually reads as professional in a
- * list of cards.
- *
- * Three figures, three columns, always.
- *
- * `auto-fill` was the bug this replaced: at one width it fits four across, at a
- * slightly narrower one it fits three and drops the last onto a row of its own,
- * and a lone metric under a full row does not read as the end of a list — it
- * reads as a different section. A fixed count cannot do that. Three at 320px is
- * ~83px a column, comfortably past what the widest label (`M.CAP ₹CR`) needs.
+ * Four figures, four fixed columns, always — so every row's MAPO, RSI, ROCE
+ * and market cap sit on the same x and the list can be scanned down. Market
+ * cap gets the wider track: it runs to nine characters (18,00,000).
  */
 .stack-screen {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: var(--sp-2) var(--sp-2);
+  grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.3fr);
+  gap: var(--sp-2);
   min-width: 0;
 }
 
 /**
- * MAPO's meter.
+ * MAPO: a figure like the others, with a small meter beside the number.
  *
- * A share of a bounded whole, so it fills from the left — unlike the gap bar
- * above it, which is a signed distance from a reference and grows out of a
- * marked zero. Two different shapes for two different questions, deliberately:
- * if both were drawn the same way the card would imply they were comparable.
- *
- * The track is a tint of the fill rather than neutral grey, which is what lets
- * the state read across the whole bar at a glance and not just where the ink
- * stops.
+ * A share of a bounded whole, so it fills from the left. The track is a tint
+ * of the fill, so the state reads across the whole bar, and the tick at 50 is
+ * the only threshold that flips the reading.
  */
-.mapo {
+.mapo-value {
   display: flex;
   align-items: center;
-  gap: var(--sp-2);
-  font-size: var(--fs-xs);
-  letter-spacing: 0;
-  color: var(--on-surface-faint);
-}
-
-.mapo-label {
-  flex: none;
+  gap: 6px;
 }
 
 .mapo-track {
   position: relative;
-  flex: 1;
-  min-width: 0;
-  height: 5px;
+  flex: 1 1 auto;
+  min-width: 14px;
+  max-width: 34px;
+  height: 4px;
   border-radius: var(--r-full);
   overflow: hidden;
 }
@@ -2836,25 +2798,13 @@ body {
   border-radius: var(--r-full);
 }
 
-/* The histbase at 50 — the only threshold that changes the reading, so it is
-   the only one drawn. */
 .mapo-mid {
   position: absolute;
   left: 50%;
   top: 0;
   bottom: 0;
   width: 1px;
-  background: var(--canvas);
-  opacity: 0.85;
-}
-
-.mapo-value {
-  flex: none;
-  min-width: 22px;
-  text-align: right;
-  font-size: var(--fs-sm);
-  font-weight: 600;
-  letter-spacing: 0;
+  background: var(--surface);
 }
 
 .mapo.up .mapo-track {
@@ -2865,10 +2815,6 @@ body {
   background: var(--up);
 }
 
-.mapo-value {
-  color: var(--on-surface);
-}
-
 .mapo.down .mapo-track {
   background: var(--down-container);
 }
@@ -2876,7 +2822,6 @@ body {
 .mapo.down .mapo-fill {
   background: var(--down);
 }
-
 
 /* Where the row sits in the result. Quiet — it is an index, not a figure the
    row is being read for — and fixed-width so the symbols below each other line
@@ -2896,8 +2841,9 @@ body {
   flex-direction: column;
   align-items: flex-start;
   gap: 0;
+  min-width: 0;
   color: var(--on-surface-faint);
-  font-size: var(--fs-xs);
+  font-size: var(--fs-micro);
   letter-spacing: 0;
   white-space: nowrap;
 }
@@ -2925,24 +2871,16 @@ body {
   font-family: var(--font-display);
   font-stretch: var(--display-stretch);
   font-size: var(--fs-lg);
-  font-weight: var(--fw-display);
+  font-weight: 600;
   letter-spacing: -0.01em;
 }
 
-/**
- * Two lines: the verdict, then the detail behind it.
- *
- * There was a bar between them plotting the gap against the filter's own bands.
- * It went because it was the second bar in four lines — MAPO's meter sits
- * directly below — and two tracks stacked read as one repeated idea rather than
- * two different ones, which cost MAPO the emphasis it was supposed to have.
- * With only one track left on the card, the meter is unmistakably the thing to
- * look at, and the gap goes back to being a sentence.
- */
+/* One line: badge, signal price, the move since and its age, the score at the
+   end. On the narrowest phones the age is what ellipses, never the figures. */
 .sig-strip {
   display: flex;
-  flex-direction: column;
-  gap: var(--sp-1);
+  align-items: center;
+  gap: var(--sp-2);
   min-width: 0;
   font-size: var(--fs-sm);
   line-height: 1.35;
@@ -2984,18 +2922,6 @@ body {
   background: var(--down-container);
 }
 
-.sig-strip-head {
-  display: flex;
-  align-items: baseline;
-  gap: var(--sp-2);
-  min-width: 0;
-  font-weight: 600;
-}
-
-.sig-strip-head .sig-score {
-  margin-left: auto;
-}
-
 .sig-strip.up .sig-badge {
   background: var(--up-container);
   color: var(--up);
@@ -3006,19 +2932,21 @@ body {
   color: var(--down);
 }
 
-/* The second line of the signal, matching the metric labels beside it in size
-   and weight so the band reads as one object. Both text lines keep the card's
-   left rail; only the MAPO chip crosses to the right. */
-/* The sentence under the bar. It says in words what the bar says in length,
-   which is the point: the drawing is the scan and the sentence is the reading.
-   `+24.9%` used to appear here with no idea attached to it, two lines from a
-   `-0.45%` that meant something else entirely. */
 .sig-strip-when b {
   font-weight: 600;
 }
 
+/* Under 360px there is no room for the age beside the score; the stock sheet
+   has it. Dropped whole, so it never shows as a clipped "24 b…". */
+@media (max-width: 359px) {
+  .sig-strip-age {
+    display: none;
+  }
+}
+
 .sig-strip-when {
-  font-size: var(--fs-xs);
+  flex: 0 1 auto;
+  min-width: 0;
   color: var(--on-surface-faint);
   white-space: nowrap;
   overflow: hidden;
@@ -5510,29 +5438,59 @@ body {
     padding: var(--sp-2) var(--gutter) var(--sp-3);
   }
 
+  /* iOS's inset-grouped list: one rounded panel, rows divided by hairlines
+     that start at the text inset — not a stack of separate cards. */
   .table-wrap[data-layout='mobile'] .tbody {
     display: flex;
     flex-direction: column;
-    gap: var(--sp-2);
+    overflow: hidden;
+    border-radius: var(--r-lg);
+    background: var(--surface);
   }
 
   /* Rows are in normal flow rather than placed by the virtualiser, and are free
      to grow — the screen line no longer has to fit a height picked in JS. */
   .table-wrap[data-layout='mobile'] .tr {
-    position: static;
+    position: relative;
     height: auto;
     min-height: 64px;
-    padding: var(--sp-4);
-    background: var(--surface);
-    border: 1px solid var(--outline-faint);
-    border-radius: var(--r-lg);
+    padding: var(--sp-3) var(--sp-4);
+    background: none;
+    border: 0;
+    border-radius: 0;
   }
 
-  /* The border does the marking here; the inset left bar it uses on the grid
-     would be clipped by the radius and read as a smudge. */
+  .table-wrap[data-layout='mobile'] .tr + .tr::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: var(--sp-4);
+    right: 0;
+    height: 0.5px;
+    background: var(--outline);
+  }
+
+  /* The row whose sheet is open, in the tint: blue is the user's state. */
   .table-wrap[data-layout='mobile'] .tr[data-selected='true'] {
-    border-color: var(--primary);
-    box-shadow: 0 0 0 1px var(--primary);
+    border-radius: var(--r-lg);
+    box-shadow: inset 0 0 0 2px var(--primary);
+  }
+
+  /* iOS Stocks' change pill: filled with the market colour, the figure in the
+     panel's own colour on it (≥ 4.5:1 in both themes), right-aligned. */
+  .row-stack .chg-chip {
+    min-width: 76px;
+    padding: 3px var(--sp-2);
+    border-radius: var(--r-sm);
+    color: var(--surface);
+  }
+
+  .row-stack .chg-chip.up {
+    background: var(--up);
+  }
+
+  .row-stack .chg-chip.down {
+    background: var(--down);
   }
 
   .sortbar {
@@ -5780,7 +5738,6 @@ a.screen-count {
 /* iOS cell press: the row greys under the finger as it gives a little. */
 .table-wrap[data-layout='mobile'] .tr:active {
   background-image: linear-gradient(var(--fill), var(--fill));
-  scale: 0.985;
 }
 
 /**
@@ -5976,14 +5933,6 @@ a.screen-count {
 
 .sig-score.strong {
   color: var(--on-surface);
-}
-
-/* Inside the phone row's second line it is part of a sentence, not a chip. */
-/* That line carries three facts now, not two, so on a narrow phone it wraps
-   rather than ellipsing away the newest of them. */
-.sig-strip-when {
-  white-space: normal;
-  overflow: visible;
 }
 
 /* ---------- drawer: signal ---------- */
