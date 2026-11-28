@@ -922,6 +922,12 @@ export default function App({
           <h1 className="brand-logo">
             <span className="sr-only">FiveAlpha</span>
           </h1>
+          {/* iOS's large title, shown on a phone only: the section you are in,
+              in place of the lockup. Hidden from assistive tech — the tab bar
+              already says which section is selected. */}
+          <span className="large-title" aria-hidden>
+            {VIEWS.find((v) => v.id === view)?.label}
+          </span>
           <span className="count num">
             {loading
               ? 'Loading…'
@@ -991,15 +997,20 @@ export default function App({
               : 'Fetches current prices from Yahoo Finance (~15 min delayed).'
           }
         >
-          {refreshingQuotes
-            ? sourceKind === 'supabase'
-              ? 'Reloading…'
-              : 'Refreshing…'
-            : tightBar
-              ? 'Reload'
-              : sourceKind === 'supabase'
-                ? 'Reload from DB'
-                : 'Refresh prices'}
+          <Icon name="refresh" size={16} weight={2} className={refreshingQuotes ? 'spin' : undefined} />
+          {/* A label beside the icon on a wide screen; on a phone the button is
+              an iOS round toolbar button and this is read, not shown. */}
+          <span className="btn-label">
+            {refreshingQuotes
+              ? sourceKind === 'supabase'
+                ? 'Reloading…'
+                : 'Refreshing…'
+              : tightBar
+                ? 'Reload'
+                : sourceKind === 'supabase'
+                  ? 'Reload from DB'
+                  : 'Refresh prices'}
+          </span>
         </button>
 
         {/* Rightmost, where an account control is looked for. Absent entirely
