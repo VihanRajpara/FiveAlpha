@@ -1,100 +1,99 @@
 # FiveAlpha — design system
 
-A screener for every listed Indian equity. The interface is an **instrument**: it is read for numbers, quickly, many times a day. Calm surfaces, one family of type, one accent, and colour that means something (gold = you, green/red = the market).
+A screener for every listed Indian equity, designed to **feel native on iOS**: Apple's type, system colours, glass materials, capsule controls, large titles, sheets and springs. On a laptop the same language reads like a Mac app. It is an instrument, read for numbers quickly and many times a day, so colour always means something (blue = you, green/red = the market).
 
 All values live in two files. Use the tokens, never raw values:
-- `src/themes/themes.css`: colour roles, one block per `[data-theme]`. `:root` is the FiveAlpha light block.
-- `src/index.css` `:root`: type, spacing, radii, elevation, motion.
+- `src/themes/themes.css`: colour roles, one block per `[data-theme]`. `:root` is the FiveAlpha (iOS light) block.
+- `src/index.css` `:root`: type, spacing, radii, elevation, glass, motion.
 
 ## Colour
 
-Two house themes: **FiveAlpha** (porcelain) and **FiveAlpha Night** (navy and gold). Auto follows the device between them. The other themes in the picker reuse the same roles.
+Two house themes: **FiveAlpha** (iOS light) and **FiveAlpha Night** (iOS dark). Auto follows the device between them. The other themes in the picker reuse the same roles and pick up the same shapes, glass and motion.
 
-| Role | Light | Night | Use |
+| Role | Light | Dark | Use |
 |---|---|---|---|
-| `--canvas` | #f3f5f9 | #070b14 | Page floor |
-| `--surface` | #ffffff | #0c1220 | Panels, table, cards |
-| `--surface-2` | #eef1f6 | #141c2f | Segmented-control tracks, wells |
-| `--surface-3` | #ffffff | #101829 | Floating things: tab bar, pager, sheets |
-| `--outline` / `-faint` / `--rule` | #dde2ec / #ebeef4 / #cfd6e3 | blue-grey at 14 / 8 / 20% | Borders, inner dividers, strong rules |
-| `--on-surface` / `-variant` / `-faint` | #0a1326 / #3b465e / #5c6782 | #edf1fa / #aeb8d0 / #8590ab | Text, three steps |
-| `--primary` | #92650f (gold) | #e9b949 (gold) | Your state: selection, focus, active filter, links |
-| `--btn-bg` | #0f1b33 (navy) | #e9b949 (gold) | The one primary action on a screen |
-| `--up` / `--down` | #0e7e3f / #d2193f | #3dd68c / #ff6b81 | Market direction only, never decoration |
-| `--warn` | #b36205 | #fb923c | Stale data, partial reads |
+| `--canvas` | #f2f2f7 | #000000 | Page (systemGroupedBackground) |
+| `--surface` | #ffffff | #1c1c1e | Panels, table, cards, fields |
+| `--surface-2` | #eeeef0 | #2c2c2e | Opaque wells |
+| `--surface-3` | #ffffff | #1c1c1e | What floats: sheets, menus (as glass) |
+| `--raised` | #ffffff | #636366 | The segmented-control thumb |
+| `--outline` / `-faint` / `--rule` | #d1d1d6 / #e5e5ea / #c6c6c8 | separator grey at 65 / 36 / 85% | Hairlines |
+| `--on-surface` / `-variant` / `-faint` | #000 / #545459 / #6c6c70 | #fff / #aeaeb2 / #939397 | Label, secondary, tertiary |
+| `--primary` | #0068da | #2b94ff | The tint: selection, focus, links, the active tab |
+| `--btn-bg` | #0071e3 | #0071e3 | Filled buttons (white text) |
+| `--up` / `--down` | #207c37 / #d70015 | #30d158 / #ff594f | Market direction only |
+| `--warn` | #ad6500 | #ff9f0a | Stale data, partial reads |
+
+Derived in `index.css`, so they follow any theme:
+- `--fill` / `--fill-strong`: iOS's translucent grey (tertiary/secondary system fill). Used for search fields, segmented tracks, grey buttons, pull-downs and pressed cells.
+- `--glass-bg`, `--glass-filter`, `--glass-edge`, `--glass-shadow`: the material for anything floating (tab bar, pager, sticky sort bar, menus, chart tools). It's frosted, with a lit top edge and a 0.5px hairline.
 
 Rules:
-- Gold marks the user's choices. Green and red belong to the market. Never use either pair outside its meaning.
-- Every text/ground pair clears 4.5:1. `npm run check:contrast` enforces this; run it after any colour change.
-- A new theme supplies every role in its own `[data-theme='id']` block. Character tokens (radii, display font) go in a separate prefix block, such as `[data-theme^='clay']`, so the checker and `:root` stay clean.
+- Each system colour is moved only as far in lightness as needed to clear 4.5:1 as text. `npm run check:contrast` enforces this; run it after any colour change.
+- A new theme supplies every role in its own `[data-theme='id']` block. Character tokens (radii, display font) go in a separate prefix block, such as `[data-theme^='clay']`.
 
 ## Type
 
-**Archivo**, one variable family on two axes (self-hosted `public/fonts/archivo.woff2`, weight 400–750, width 100–125%, with a ₹-only companion file). It is also used for numbers: tabular lining figures via `.num`, with no monospace.
+The system face: `-apple-system` (SF Pro, which switches between Text and Display by size on its own), then the platform UI font elsewhere. There are no webfonts in the house style. Figures are tabular via `.num`.
 
-- **Display** (`--font-display`, `--fw-display: 600`, `font-stretch: var(--display-stretch)` = 116%): headings, big prices, stat values. The expanded width is the brand's voice; set `font-stretch` on every display rule.
-- **Body/UI**: Archivo at 100% width, 400 for text and 500–600 for labels and buttons.
-- **Scale**: `--fs-micro` 10 · `xs` 11 · `sm` 12 · `base` 13 · `md` 14 · `lg` 16 · `xl` 17–20 · `2xl` 21–28 · `3xl` 28–40 (fluid). Phones raise micro and xs by 1px. Inputs stay at ≥16px so iOS doesn't zoom.
-- Labels are sentence case at normal tracking. No all-caps eyebrows; the only uppercase is the small `.lcard-badge`.
-- Display letter-spacing is negative (−0.01 to −0.03em) and gets tighter as the size grows.
+- **Display** (`--font-display`, `--fw-display: 700`): large titles, big prices, stat values.
+- **Phone (≤700px), iOS text styles:** caption 11/12, footnote 13 (`--fs-sm`), subheadline 15 (`--fs-base`), callout 16, body 17 (`--fs-lg`), title 20/22, large title 34 (`--fs-3xl`).
+- **Laptop:** the denser Mac scale (base 13).
+- Labels are sentence case. Inputs are ≥16px under touch, so iOS never zooms.
 
-## Space, size, shape
-
-- Spacing on a 4px base: `--sp-1` 4 … `--sp-16` 64. Gutters come from `--gutter`.
-- Control heights: `--ctl-sm` 28 · `--ctl` 36 · `--ctl-lg` 44. Coarse pointers get 44px targets.
-- Radii by rank, so hierarchy is visible:
+## Shape
 
 | Token | px | Use |
 |---|---|---|
-| `--r-xs` | 4 | Tiny tags |
-| `--r-sm` | 6 | Chips, change pills, badges |
-| `--r-md` | 10 | Buttons, inputs, segmented tracks (inner pill = `calc(var(--r-md) - 3px)`) |
-| `--r-lg` | 14 | Panels: summary, table, cards |
-| `--r-xl` | 20 | Sheets, sign-in card |
-| `--r-full` | — | Floating capsules (phone tab bar, pager), avatars |
+| `--r-xs` | 6 | Tags |
+| `--r-sm` | 8 | Small chips, change pills |
+| `--r-md` | 12 | Fields, menu rows |
+| `--r-lg` | 18 | Panels, phone cards, menus |
+| `--r-xl` | 28 | Sheets |
+| `--r-full` | capsule | Buttons, segmented controls, search, pull-downs, tab bar, pager, icon buttons |
+
+Controls are capsules. Containers are rounded rectangles, ranked by size.
 
 ## Elevation
 
-Depth comes from the surface steps first; shadows are for things that float.
-- `--elev-1`: hairline lift. Panels and phone list cards.
-- `--elev-2`: menus, popovers, the phone pager.
-- `--elev-3`: sheets, drawers, the phone tab bar, the sign-in card.
-- The primary button has a lit top edge (`inset 0 1px 0 rgb(255 255 255 / .14)`) plus a small drop. Nothing else gets decorative shadow.
+Colour steps first (grey page, white panels). Shadows only for what floats: `--elev-2` for menus and the pager, `--elev-3` for sheets and the tab bar. Glass surfaces add `--glass-shadow` (hairline and lit edge). Buttons are flat.
 
 ## Motion
 
-- Tokens: `--dur-fast` 120 · `--dur` 200 · `--dur-slow` 280ms; `--ease-out` for entrances and responses, `--ease-in-out` for travel.
-- Segmented controls use one sliding pill (`[data-pill]` and `src/lib/motion.ts`) rather than swapping backgrounds.
-- Motion answers an action (open, select, confirm). The one unprompted moment is the sign-in price line drawing itself once.
-- Every travel animation is turned off under `prefers-reduced-motion`.
+- Sheets rise on iOS's spring curve: `--ease-ios` over `--dur-sheet` (460ms).
+- Segmented controls and the tab bar use one sliding thumb (`[data-pill]`, `src/lib/motion.ts`).
+- Press: buttons dim to 0.72 and give 3%; icon buttons dim; phone cells grey under the finger.
+- The one unprompted moment is the sign-in price line drawing itself once. Travel is removed under `prefers-reduced-motion`, while fades stay.
 
 ## Components
 
-- **App bar**: lockup, search (with a `/` hint on desktop), theme button, one primary action.
-- **Section tabs** (`.viewnav`): a pill track beside the filters on desktop. On phones it becomes a floating, frosted capsule at the bottom, with the active pill in `--primary-container`.
-- **Filters**: inline segmented groups on wide screens. Below 900px (`COMPACT_QUERY`) they move into a bottom sheet with a sticky footer (Clear all and Show N).
-- **Summary**: one panel of six figures separated by 1px gaps, with a 3px breadth line along the bottom (advancing / unchanged / declining, proportional). On phones it is a one-row swipe strip and the line stays pinned to the visible width.
-- **Table**: quiet 500-weight header in `--on-surface-faint`; change values in `--r-sm` pills tinted by direction. On phones, rows become cards (`--elev-1`, gold ring when selected), with a frosted sticky sort bar and a floating capsule pager above the tab bar.
-- **Detail**: a right drawer on desktop and a bottom sheet on phones (`--r-xl` top corners, grabber). Big price in display type, chart, then facts.
-- **Sign-in**: a brand panel (always Night palette: lockup, headline, self-drawing line over its trailing stop) and the form standing on the page, no card. Side by side from 960px; stacked on phones, with the panel inset and rounded. Short phones drop the panel's paragraph; landscape phones drop the panel.
-- **Empty and error states**: say what happened and what to do next, in the interface's voice.
+- **Navigation bar (phone):** a large title (the section name; the logo stays as the h1's hidden text), the count as a footnote, round toolbar buttons (grey; reload is a tint circle), and a capsule search field.
+- **App bar (laptop):** lockup, capsule search with a `/` hint, theme button, and a Refresh button with an icon.
+- **Tab bar (phone):** a glass capsule. The selected tab is the tint (icon and label) on a grey capsule.
+- **Segmented controls:** a grey capsule track with a raised thumb.
+- **Buttons:** filled tint capsule for the one action; grey buttons (fill and tint text) for the rest; no outlines.
+- **Lists (phone):** rows are cards on the grouped page with no shadow, a tint ring when selected, and grey on press. The sort bar is glass, and the pager is a glass capsule above the tab bar.
+- **Summary:** a panel of six figures with a breadth line, which becomes a swipe strip on phones.
+- **Sheets:** filters and stock detail. Top radius 28, the iOS grabber (36×5), round grey close button, and a sticky footer for actions.
+- **Menus:** glass, radius 18, 12px rows.
+- **Sign-in:** a dark brand panel with a self-drawing line, then the form on the grouped page with white fields and a capsule button. Side by side from 960px, stacked on phones.
 
 ## Responsive
 
 | Width | Changes |
 |---|---|
-| ≤ 700px | Bottom capsule tab bar, card rows, swipe summary, floating pager, sheets for detail and filters |
-| < 900px | Filters move into the sheet |
+| ≤ 700px | iOS text styles, large title, glass tab bar, card rows, swipe summary, glass pager, sheets for detail and filters |
+| < 900px | Filters move into the sheet (`COMPACT_QUERY`) |
 | ≥ 960px | Sign-in goes side by side |
 
-**On-screen keyboard.** The viewport uses `interactive-widget=resizes-content`, so on Android the page and every `dvh` sheet shrink to the space above the keyboard instead of being covered by it. On phones, while a text field has focus, the floating tab bar and pager slide away and return on blur. Text fields are 16px under touch so iOS never zooms. Every field states its return key (`enterKeyHint`), and the key does what it says: Search dismisses the keyboard, Done commits. Ticker fields turn off autocorrect, auto-capitalisation and spellcheck.
+**On-screen keyboard.** The viewport uses `interactive-widget=resizes-content`, so on Android the page and its `dvh` sheets shrink above the keyboard. On phones, while a text field has focus, the tab bar and pager slide away. Every field states its return key (`enterKeyHint`) and the key does what it says. Ticker fields turn off autocorrect, auto-capitalisation and spellcheck.
 
 Verify at 390, 820 and 1440, in light and dark, with no horizontal overflow.
 
 ## Don'ts
 
-- No raw hex in components. Add a role, or use an existing one.
-- No new font families. A heading that needs weight should use size and width first.
-- No colour without meaning (no decorative gradients, no gold that isn't the user's state).
-- No identical-card grids, mono data labels, all-caps eyebrows, or arrows appended to button text.
+- No raw hex in components. Add a role, or derive from one.
+- No webfonts in the house style; the system face is the point.
+- No outlines on controls (use fills), no bevels on buttons, no shadows on things that don't float.
+- No colour without meaning: blue is the user's state; green and red are the market.
 - Never change logic for a visual reason. Styling hooks (a class, an `aria-hidden` decoration) are fine; state, data, props and routing are not.
