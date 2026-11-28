@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { getSnapshot, setAccent, setThemePref, subscribe } from '../lib/theme';
+import { getSnapshot, setThemePref, subscribe } from '../lib/theme';
 
 /**
  * The active theme, for components that show or change it. The state itself
@@ -7,5 +7,5 @@ import { getSnapshot, setAccent, setThemePref, subscribe } from '../lib/theme';
  */
 export function useTheme() {
   const state = useSyncExternalStore(subscribe, getSnapshot);
-  return { ...state, setPref: setThemePref, setAccent };
+  return { ...state, setPref: setThemePref };
 }

@@ -8,7 +8,7 @@ All values live in two files. Use the tokens, never raw values:
 
 ## Colour
 
-Two house themes: **FiveAlpha** (iOS light) and **FiveAlpha Night** (iOS dark). Auto follows the device between them. The other themes in the picker reuse the same roles and pick up the same shapes, glass and motion.
+Two themes, nothing to customise: **Light** (`fivealpha-light`) and **Dark** (`fivealpha-dark`). The person picks **System**, Light or Dark; System follows the device. A saved id from the old theme catalogue keeps its scheme (`RETIRED_DARK` in `src/themes/index.ts`).
 
 | Role | Light | Dark | Use |
 |---|---|---|---|
@@ -30,7 +30,7 @@ Derived in `index.css`, so they follow any theme:
 
 Rules:
 - Each system colour is moved only as far in lightness as needed to clear 4.5:1 as text. `npm run check:contrast` enforces this; run it after any colour change.
-- A new theme supplies every role in its own `[data-theme='id']` block. Character tokens (radii, display font) go in a separate prefix block, such as `[data-theme^='clay']`.
+- A new role goes in both blocks. `data-theme` on any element re-scopes the tokens beneath it (the sign-in brand panel is always Dark).
 
 ## Type
 
@@ -68,7 +68,7 @@ Colour steps first (grey page, white panels). Shadows only for what floats: `--e
 ## Components
 
 - **Navigation bar (phone):** row 1 is the toolbar, with the brand mark at the left and 40px round buttons at the right (grey; Sign out a grey capsule; a tint refresh circle only without Supabase), all on one line down to 320px. Row 2 is the large title (the section name) at full width. Then the count as a footnote, then a capsule search field.
-- **App bar (laptop):** lockup, capsule search with a `/` hint, theme button, and Refresh prices only without Supabase. With Supabase, prices arrive on their own (realtime announcement, one-minute poll fallback), so there is no manual reload.
+- **App bar (laptop):** lockup, capsule search with a `/` hint, appearance button, and Refresh prices only without Supabase. With Supabase, prices arrive on their own (realtime announcement, one-minute poll fallback), so there is no manual reload.
 - **Tab bar (phone):** a glass capsule. The selected tab is the tint (icon and label) on a grey capsule.
 - **Segmented controls:** a grey capsule track with a raised thumb.
 - **Buttons:** filled tint capsule for the one action; grey buttons (fill and tint text) for the rest; no outlines.
@@ -76,6 +76,7 @@ Colour steps first (grey page, white panels). Shadows only for what floats: `--e
 - **Summary:** a panel of six figures with a breadth line, which becomes a swipe strip on phones.
 - **Sheets:** filters and stock detail. Top radius 28, the iOS grabber (36×5), round grey close button, and a sticky footer for actions.
 - **Menus:** glass, radius 18, 12px rows.
+- **Appearance:** a round grey button wearing the current choice's icon (monitor, sun, moon). It opens a menu of System, Light and Dark with a tint check on the one in effect. Picking applies the theme with a crossfade and closes the menu.
 - **Sign-in:** a dark brand panel with a self-drawing line, then the form on the grouped page with white fields and a capsule button. Side by side from 960px, stacked on phones.
 
 ## Responsive
