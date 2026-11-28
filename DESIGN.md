@@ -23,6 +23,7 @@ Two themes, nothing to customise: **Light** (`fivealpha-light`) and **Dark** (`f
 | `--btn-bg` | #0071e3 | #0071e3 | Filled buttons (white text) |
 | `--up` / `--down` | #207c37 / #d70015 | #30d158 / #ff594f | Market direction only |
 | `--warn` | #ad6500 | #ff9f0a | Stale data, partial reads |
+| `--brand-hi` / `--brand-lo` | #cf8818 / #9a5c06 | #ffcc78 / #f2aa45 | The logo only: a top-to-bottom gold, from the bar on the app icon. Never UI state |
 
 Derived in `index.css`, so they follow any theme:
 - `--fill` / `--fill-strong`: iOS's translucent grey (tertiary/secondary system fill). Used for search fields, segmented tracks, grey buttons, pull-downs and pressed cells.
@@ -96,5 +97,5 @@ Verify at 390, 820 and 1440, in light and dark, with no horizontal overflow.
 - No raw hex in components. Add a role, or derive from one.
 - No webfonts in the house style; the system face is the point.
 - No outlines on controls (use fills), no bevels on buttons, no shadows on things that don't float.
-- No colour without meaning: blue is the user's state; green and red are the market.
+- No colour without meaning: blue is the user's state; green and red are the market; gold is the brand mark and nothing else.
 - Never change logic for a visual reason. Styling hooks (a class, an `aria-hidden` decoration) are fine; state, data, props and routing are not.

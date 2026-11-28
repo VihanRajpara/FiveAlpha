@@ -339,9 +339,10 @@ body {
   margin: 0;
   height: 26px;
   aspect-ratio: 4.444;
-  /* Printed in ink: the artwork is an alpha mask, so the mark takes the page's
-  own ink in both themes rather than carrying a colour of its own. */
-  background: var(--on-surface);
+  /* The artwork is an alpha mask, filled with the brand's gold — the bar on
+     the app icon — so the mark stands apart from the ink of the title and
+     text around it. Deeper in light, brighter in dark (themes.css). */
+  background: linear-gradient(var(--brand-hi), var(--brand-lo));
   -webkit-mask: url('/brand/lockup.webp') left center / contain no-repeat;
   mask: url('/brand/lockup.webp') left center / contain no-repeat;
 }
@@ -4716,7 +4717,7 @@ body {
    the sign-in card. Only the width differs, so only the width is set per use. */
 .brand-splash {
   aspect-ratio: 1.432;
-  background: var(--on-surface);
+  background: linear-gradient(var(--brand-hi), var(--brand-lo));
   -webkit-mask: url('/brand/stacked.webp') center / contain no-repeat;
   mask: url('/brand/stacked.webp') center / contain no-repeat;
 }
@@ -4792,7 +4793,7 @@ body {
 .login-art-logo {
   width: 132px;
   aspect-ratio: 4.444;
-  background: var(--on-surface);
+  background: linear-gradient(var(--brand-hi), var(--brand-lo));
   -webkit-mask: url('/brand/lockup.webp') left center / contain no-repeat;
   mask: url('/brand/lockup.webp') left center / contain no-repeat;
 }

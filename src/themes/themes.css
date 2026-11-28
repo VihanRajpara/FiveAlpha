@@ -18,6 +18,8 @@
      --primary (+ -hover, -container, --on-primary)   the tint
      --btn-bg / --btn-fg / --btn-hover                 filled buttons
      --up / --down / --warn (+ containers, --on-warn)  market, warning
+     --brand-hi / --brand-lo   the logo's gold, top to bottom (the app
+                               icon's bar); the logo only, never state
      --shadow-tint / --shadow-deep / --scrim           elevation, overlays
 
    `npm run check:contrast` measures every text/ground pair in both blocks and
@@ -57,6 +59,8 @@
   --down-container: #ffe8e6;
   --warn: #ad6500;
   --on-warn: #ffffff;
+  --brand-hi: #cf8818;
+  --brand-lo: #9a5c06;
   --shadow-tint: rgba(0, 0, 0, 0.04);
   --shadow-deep: rgba(0, 0, 0, 0.12);
   --scrim: rgba(0, 0, 0, 0.32);
@@ -92,6 +96,8 @@
   --down-container: #3a1513;
   --warn: #ff9f0a;
   --on-warn: #000000;
+  --brand-hi: #ffcc78;
+  --brand-lo: #f2aa45;
   --shadow-tint: rgba(0, 0, 0, 0.5);
   --shadow-deep: rgba(0, 0, 0, 0.75);
   --scrim: rgba(0, 0, 0, 0.55);
