@@ -36,7 +36,10 @@ export function ScreenBar({ screen, matches, shown, matchesOnly, onMatchesOnlyCh
     <div className="screenbar">
       <div className="screenbar-row">
         {matches.loading && total === 0 ? (
-          <span className="screen-phase">Reading the screen…</span>
+          <span className="screen-phase">
+            <span className="spinner spinner-sm" aria-hidden />
+            Reading the screen…
+          </span>
         ) : (
           <>
             <div className="screen-results">

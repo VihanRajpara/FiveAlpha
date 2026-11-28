@@ -25,13 +25,15 @@ if (!authEnabled || (!signedOut && currentUser())) void loadApp();
 /** The page is one screen; anything but its root is a dead link. */
 const KNOWN_PATHS = new Set(['/', '/index.html']);
 
-/** What shows for the moment the app chunk is in flight: the ruled page and the
- *  mark, fading in only if the wait is long enough to notice. */
+/** What shows for the moment the app chunk is in flight: the mark and the iOS
+ *  activity indicator, fading in only if the wait is long enough to notice.
+ *  index.html carries the same markup in #root, so it is there from the first
+ *  paint, before any script has run. */
 function Boot() {
   return (
     <div className="boot" aria-busy="true" aria-label="Loading FiveAlpha">
       <div className="brand-splash boot-mark" />
-      <div className="boot-bar" />
+      <div className="spinner" />
     </div>
   );
 }

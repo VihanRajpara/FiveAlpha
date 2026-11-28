@@ -66,7 +66,15 @@
 </head>
 
 <body>
-  <div id="root"></div>
+  <div id="root">
+      <!-- The launch screen: on screen from the first paint (the stylesheet is
+           a <link> in the built page), replaced when React renders. Same
+           markup as Boot in src/main.tsx. -->
+      <div class="boot" aria-busy="true" aria-label="Loading FiveAlpha">
+        <div class="brand-splash boot-mark"></div>
+        <div class="spinner"></div>
+      </div>
+    </div>
   <script type="module" src="/src/main.tsx"></script>
 </body>
 

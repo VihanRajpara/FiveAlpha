@@ -182,7 +182,14 @@ export function Login({ onSignedIn }: { onSignedIn: (user: User) => void }) {
         </label>
 
         <button className="login-submit" type="submit" disabled={busy}>
-          {busy ? 'Checking…' : 'Sign in'}
+          {busy ? (
+            <>
+              <span className="spinner spinner-sm spinner-on-fill" aria-hidden />
+              Checking…
+            </>
+          ) : (
+            'Sign in'
+          )}
         </button>
 
         {error && (

@@ -1,14 +1,14 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
-import { useTheme } from "../hooks/useTheme";
-import { useMediaQuery } from "../hooks/useMediaQuery";
-import { useClosing } from "../hooks/useClosing";
-import { useBackClose } from "../hooks/useBackClose";
-import { useFocusTrap } from "../hooks/useFocusTrap";
-import { useSheetDrag } from "../hooks/useSheetDrag";
-import { THEME, type Scheme } from "../themes";
-import { PopMenu } from "./PopMenu";
-import { Icon } from "./Icon";
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { useTheme } from '../hooks/useTheme';
+import { useMediaQuery } from '../hooks/useMediaQuery';
+import { useClosing } from '../hooks/useClosing';
+import { useBackClose } from '../hooks/useBackClose';
+import { useFocusTrap } from '../hooks/useFocusTrap';
+import { useSheetDrag } from '../hooks/useSheetDrag';
+import { THEME, type Scheme } from '../themes';
+import { PopMenu } from './PopMenu';
+import { Icon } from './Icon';
 
 /**
  * Appearance, as iOS Settings → Display & Brightness shows it: two phones, one
@@ -19,8 +19,8 @@ import { Icon } from "./Icon";
  */
 
 const SCHEMES: readonly { scheme: Scheme; label: string }[] = [
-  { scheme: "light", label: "Light" },
-  { scheme: "dark", label: "Dark" },
+  { scheme: 'light', label: 'Light' },
+  { scheme: 'dark', label: 'Dark' },
 ];
 
 /** The app in miniature, drawn by the theme's own tokens: `data-theme` on the
@@ -51,18 +51,15 @@ function Phone({ scheme }: { scheme: Scheme }) {
 
 function Appearance() {
   const { pref, resolved, setPref } = useTheme();
-  const auto = pref === "auto";
+  const auto = pref === 'auto';
 
   // Two radios: either arrow moves to the other one and selects it.
   function onKeyDown(e: React.KeyboardEvent<HTMLElement>) {
-    if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key))
-      return;
+    if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
     e.preventDefault();
-    const next: Scheme = resolved === "light" ? "dark" : "light";
+    const next: Scheme = resolved === 'light' ? 'dark' : 'light';
     setPref(next);
-    e.currentTarget
-      .querySelector<HTMLElement>(`[data-scheme='${next}']`)
-      ?.focus();
+    e.currentTarget.querySelector<HTMLElement>(`[data-scheme='${next}']`)?.focus();
   }
 
   return (
@@ -104,14 +101,12 @@ function Appearance() {
             className="ios-switch"
             checked={auto}
             // Off keeps what is on screen, so turning it off changes nothing.
-            onChange={(e) => setPref(e.target.checked ? "auto" : resolved)}
+            onChange={(e) => setPref(e.target.checked ? 'auto' : resolved)}
           />
         </label>
       </div>
       <p className="appear-note">
-        {auto
-          ? "Follows your device’s setting."
-          : "Turn on to follow your device’s setting."}
+        {auto ? 'Follows your device’s setting.' : 'Turn on to follow your device’s setting.'}
       </p>
     </div>
   );
@@ -130,14 +125,14 @@ function Sheet({ onClose }: { onClose: () => void }) {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") close();
+      if (e.key === 'Escape') close();
     };
-    window.addEventListener("keydown", onKey);
+    window.addEventListener('keydown', onKey);
     // Without this the page behind the sheet scrolls under the finger on iOS.
     const previous = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    document.body.style.overflow = 'hidden';
     return () => {
-      window.removeEventListener("keydown", onKey);
+      window.removeEventListener('keydown', onKey);
       document.body.style.overflow = previous;
     };
   }, [close]);
@@ -161,12 +156,7 @@ function Sheet({ onClose }: { onClose: () => void }) {
       >
         <div className="sheet-head" {...drag}>
           <h3 id="appear-title">Appearance</h3>
-          <button
-            type="button"
-            className="icon-btn"
-            onClick={close}
-            aria-label="Close"
-          >
+          <button type="button" className="icon-btn" onClick={close} aria-label="Close">
             <Icon name="close" size={20} />
           </button>
         </div>
@@ -179,7 +169,7 @@ function Sheet({ onClose }: { onClose: () => void }) {
 
 export function ThemePicker() {
   const { pref, resolved } = useTheme();
-  const phone = useMediaQuery("(max-width: 700px)");
+  const phone = useMediaQuery('(max-width: 700px)');
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const close = useCallback((refocus = false) => {
@@ -189,12 +179,12 @@ export function ThemePicker() {
   const hide = useCallback(() => setOpen(false), []);
 
   const current =
-    pref === "auto"
-      ? `Automatic (${resolved === "dark" ? "Dark" : "Light"})`
-      : pref === "dark"
-        ? "Dark"
-        : "Light";
-  const icon = pref === "auto" ? "monitor" : pref === "dark" ? "moon" : "sun";
+    pref === 'auto'
+      ? `Automatic (${resolved === 'dark' ? 'Dark' : 'Light'})`
+      : pref === 'dark'
+        ? 'Dark'
+        : 'Light';
+  const icon = pref === 'auto' ? 'monitor' : pref === 'dark' ? 'moon' : 'sun';
 
   return (
     <>

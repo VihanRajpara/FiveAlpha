@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Bone, ListSkeleton } from './components/Skeleton';
 import { flushSync } from 'react-dom';
 import type { SortingState } from '@tanstack/react-table';
 import { StockTable } from './components/StockTable';
@@ -1141,9 +1142,9 @@ export default function App({
             >
               <div className="stat-label">{tile.label}</div>
               <div className={`stat-value num ${tile.tone}`}>
-                <Count value={value} />
+                {loading ? <Bone className="sk-stat" /> : <Count value={value} />}
               </div>
-              <div className="stat-sub">{sub}</div>
+              <div className="stat-sub">{loading ? <Bone className="sk-stat-sub" /> : sub}</div>
             </button>
           );
         })}
@@ -1185,16 +1186,15 @@ export default function App({
       <main className="content">
         <div className="card">
           {loading ? (
-            <div className="center-msg" style={{ flex: 1 }}>
-              <div className="brand-splash" aria-hidden />
-              <div className="spinner" />
-              <strong>Fetching the NSE and BSE equity lists…</strong>
-              <span>
-                {sourceKind === 'supabase'
-                  ? 'Reading the securities table from Supabase.'
-                  : 'Reading EQUITY_L.csv from NSE archives and the scrip master from BSE.'}
-              </span>
-            </div>
+            // Rows shaped like the ones on their way, rather than a message in
+            // an empty card: the screen is already the screen while it fills.
+            <ListSkeleton
+              caption={
+                sourceKind === 'supabase'
+                  ? 'Reading the equity list from Supabase…'
+                  : 'Fetching the NSE and BSE equity lists…'
+              }
+            />
           ) : error && securities.length === 0 ? (
             <div className="center-msg" style={{ flex: 1 }}>
               <strong>Couldn’t load the equity list</strong>
