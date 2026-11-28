@@ -5407,7 +5407,8 @@ body {
   }
 
   .stat-label {
-    font-size: var(--fs-sm);
+    font-size: var(--fs-xs);
+    font-weight: 600;
     letter-spacing: 0;
   }
 
@@ -6957,32 +6958,12 @@ a.screen-count {
     gap: 0;
   }
 
-  /* Breadth goes from two rows of three to one row you swipe: the six figures
-     stay a thumb away and the list starts half a screen higher. The line moves
-     from an overlay to the strip's second row, so it spans all six tiles. */
-  .summary {
-    grid-template-columns: repeat(6, minmax(106px, 1fr));
-    grid-template-rows: auto 3px;
-    container-type: inline-size;
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    scroll-snap-type: x mandatory;
-    scroll-padding: 0 var(--sp-1);
-    scrollbar-width: none;
-  }
-
-  .summary::-webkit-scrollbar {
-    display: none;
-  }
-
+  /* Breadth stays two rows of three (the ≤700px block above), every figure in
+     view and in columns; the breadth line runs along the panel's foot. */
   .stat {
-    grid-row: 1;
-    scroll-snap-align: start;
-    padding: var(--sp-3);
+    padding: var(--sp-3) var(--sp-3) calc(var(--sp-3) + 2px);
   }
 
-  /* Pinned to the strip's visible width, not its scroll width: stretched across
-     all six tiles, only the advancing end would ever be on screen. */
   /* With the section tabs lifted into the floating bar, the watchlists view
      leaves this row empty: no padding, and no rule under nothing. */
   .subbar:has(> .viewnav:only-child) {
@@ -7016,14 +6997,6 @@ a.screen-count {
   .drawer-head .icon-btn {
     background: var(--fill);
     color: var(--on-surface-variant);
-  }
-
-  .breadth-bar {
-    position: sticky;
-    left: 0;
-    grid-row: 2;
-    grid-column: 1 / -1;
-    width: 100cqw;
   }
 }
 
@@ -7517,6 +7490,14 @@ a.screen-count {
   color: var(--on-surface-faint);
 }
 
+/* The narrowest phones: a little less inset, so "58% of priced" fits a third
+   of 320px rather than ellipsing. */
+@media (max-width: 359px) {
+  .stat {
+    padding-inline: var(--sp-2);
+  }
+}
+
 /* ---------- loading layouts (src/components/Skeleton.tsx) ---------- */
 
 /* What is being fetched, said once above the shapes. */
@@ -7576,6 +7557,7 @@ a.screen-count {
 
 .sk-stat-sub {
   width: 84px;
+  max-width: 100%;
   height: 10px;
   margin-top: 4px;
 }

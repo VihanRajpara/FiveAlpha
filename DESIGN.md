@@ -74,7 +74,7 @@ Colour steps first (grey page, white panels). Shadows only for what floats: `--e
 - **Segmented controls:** a grey capsule track with a raised thumb.
 - **Buttons:** filled tint capsule for the one action; grey buttons (fill and tint text) for the rest; no outlines.
 - **Lists (phone):** iOS's inset-grouped list: one rounded panel, rows divided by hairlines that start at the text inset, and grey on press. Each row follows iOS Stocks: symbol over company on the left, and price over a filled change pill on the right (`--up`/`--down` with `--surface` text). Under that come the signal on one line (side, signal price, move since, age, score; the age drops below 360px) and four fixed columns: MAPO with its meter, RSI, ROCE and market cap. The row whose sheet is open gets a 2px tint ring. The sort bar is glass, and the pager is a glass capsule above the tab bar.
-- **Summary:** a panel of six figures with a breadth line, which becomes a swipe strip on phones.
+- **Summary:** a panel of six figures (label, figure, caption) with a breadth line along its foot. One row of six on a laptop; two rows of three below 1024px and on phones, all in view and aligned in columns.
 - **Sheets:** filters, stock detail and appearance. Top radius 28, the iOS grabber (36×5), round grey close button, and a sticky footer for actions.
 - **Menus:** glass, radius 18, 12px rows.
 - **Appearance:** iOS Settings → Display & Brightness. A round grey button wears the current choice's icon (monitor, sun, moon) and opens one panel: a sheet on phones (swipe down to close), a popover on laptops. It sits on the grouped background with one inset card. The card holds two phone previews drawn by each theme's own tokens, iOS selection circles (a filled `--btn-bg` circle with a white tick), and an **Automatic** row with an iOS switch. The switch is on in the tint, never green, because green means the market. Picking Light or Dark turns Automatic off. Changes apply live and the panel stays open.
@@ -85,7 +85,7 @@ Colour steps first (grey page, white panels). Shadows only for what floats: `--e
 
 | Width | Changes |
 |---|---|
-| ≤ 700px | iOS text styles, large title, glass tab bar, grouped list rows, swipe summary, glass pager, sheets for detail and filters |
+| ≤ 700px | iOS text styles, large title, glass tab bar, grouped list rows, 3×2 summary, glass pager, sheets for detail and filters |
 | < 900px | Filters move into the sheet (`COMPACT_QUERY`) |
 | ≥ 960px | Sign-in goes side by side |
 
