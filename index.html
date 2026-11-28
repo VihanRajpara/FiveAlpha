@@ -12,8 +12,8 @@
   <!-- Auto's two grounds (FiveAlpha, FiveAlpha Night) until a theme is chosen; after
        that the pre-paint script below, and src/lib/theme.ts, write the active
        theme's canvas into both. -->
-  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f3f5f9" />
-  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#070b14" />
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f2f2f7" />
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000" />
 
   <!-- The mark is artwork, not paths, so there is no SVG favicon to prefer;
        the .ico carries its own bitmap at every size down to 16. -->
@@ -60,7 +60,6 @@
        The body face is preloaded — it sets every row. The display face is not:
        it would compete with the script that renders the page, and its
        metric-matched fallback (index.css) means the swap moves nothing. -->
-  <link rel="preload" href="/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin />
   <!-- The marks are CSS masks, which the browser only finds once styles are
        computed — and the stacked one is the largest paint on the sign-in and
        loading screens. Masks are fetched in CORS mode, so `crossorigin` is what

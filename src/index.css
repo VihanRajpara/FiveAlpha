@@ -5,57 +5,23 @@
    acting on, so the figures are the product and everything else gets out of
    their way.
 
-   The house style (DESIGN.md) is a private bank after hours: deep navy and
-   one gold accent at night, porcelain and navy ink by day.
+   The house style (DESIGN.md) is iOS: the system's own type, colours,
+   materials and motion, so the app feels native on an iPhone and at home on a
+   Mac.
 
-   - Colour is a theme: the FiveAlpha pair is the default, and the picker
-     offers the others in src/themes/themes.css. This file only ever names
-     roles (--canvas, --on-surface, --primary…), never a colour.
-   - Structure: a few deliberate surfaces — the page, one panel per job, and
-     what floats above them. Hairlines inside a panel, shadows only outside.
-   - Accent: gold, on under 5% of the pixels — the primary action, focus,
-     selection, the sorted column, the star. Never green or red: those belong
-     to the market.
-   - Type: Archivo, one family on two axes. Normal width and tabular figures
-     for everything read in a column; expanded width (--display-stretch) for
-     headlines and the big figures, so the number that matters reads like a
-     dial rather than a cell.
+   - Colour is a theme: the FiveAlpha pair (iOS light / dark) is the default,
+     and the picker offers the others in src/themes/themes.css. This file only
+     ever names roles (--canvas, --on-surface, --primary…), never a colour.
+   - Surfaces: grouped-grey page, white panels, frosted glass for whatever
+     floats (bars, pager, menus). Hairlines inside a panel, shadows only
+     outside it.
+   - Shape: capsules for controls, rounded panels, deep sheets — radii by rank.
+   - Accent: the tint (system blue), on under 5% of the pixels. Never green or
+     red: those belong to the market.
+   - Type: the system face — SF Pro on Apple devices (Text and Display swap by
+     size on their own), the platform's own elsewhere — with tabular figures
+     for everything read in a column.
    ========================================================================== */
-
-/* Self-hosted and variable on two axes, weight 400–750 and width 100–125,
-   cut down from Google Fonts' Latin file to those ranges.
-   ₹ is not in Google's Latin cut, so it is its own 2.5KB file that only
-   downloads on a page that prints one. `swap` so text paints at once. */
-@font-face {
-  font-family: 'Archivo';
-  src: url('/fonts/archivo.woff2') format('woff2');
-  font-weight: 400 750;
-  font-stretch: 100% 125%;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: 'Archivo';
-  src: url('/fonts/archivo-rupee.woff2') format('woff2');
-  font-weight: 400 750;
-  font-stretch: 100% 125%;
-  font-style: normal;
-  font-display: swap;
-  unicode-range: U+20B9;
-}
-
-/* A metric-matched fallback, so the swap moves nothing: Arial measures within
-   0.2% of Archivo's width, so it only borrows Archivo's vertical metrics. This
-   is what keeps CLS at zero on a cold load of a table of figures. */
-@font-face {
-  font-family: 'Archivo Fallback';
-  src: local('Arial'), local('Helvetica Neue'), local('Liberation Sans');
-  size-adjust: 100%;
-  ascent-override: 87.8%;
-  descent-override: 21%;
-  line-gap-override: 0%;
-}
 
 /* The display face for the Clay theme (DESIGN.md's Copernicus, by its own
    open-source substitute). Never preloaded: only a theme that names it fetches
@@ -81,9 +47,22 @@
      by `data-theme` on <html>. What stays here is derived from those, so it
      follows whichever theme is active. */
 
-  /* The selected option in a segmented control sits *on* its track like a
-     key: the theme's raised surface, a hairline, and a soft drop. */
-  --seg-shadow: 0 1px 2px var(--shadow-tint), 0 0 0 1px var(--outline-faint);
+  /* The selected option in a segmented control: iOS's thumb, lifted off its
+     track by a soft drop and a tight contact shadow. */
+  --seg-shadow: 0 3px 8px var(--shadow-deep), 0 3px 1px var(--shadow-tint);
+
+  /* iOS fills: the grey that tracks, search fields and grey buttons sit in.
+     Translucent, so it reads the same on the page and on a panel. */
+  --fill: color-mix(in srgb, var(--on-surface-faint) 16%, transparent);
+  --fill-strong: color-mix(in srgb, var(--on-surface-faint) 26%, transparent);
+
+  /* Glass — iOS materials. What floats (tab bar, pager, menus, sticky bars) is
+     a frosted pane with a lit top edge and a hairline, not a solid sheet. */
+  --glass-bg: color-mix(in srgb, var(--surface-3) 72%, transparent);
+  --glass-filter: blur(20px) saturate(1.8);
+  --glass-edge: light-dark(rgb(255 255 255 / 0.7), rgb(255 255 255 / 0.1));
+  --glass-shadow: 0 0 0 0.5px var(--outline), inset 0 1px 0 var(--glass-edge),
+    0 10px 30px -8px var(--shadow-deep);
 
   /* Hairlines carry depth inside a panel; shadows exist only for what floats,
      and are stacked — a tight contact shadow plus a wide soft one — so a
@@ -94,13 +73,14 @@
     0 48px 96px -32px var(--shadow-deep);
 
   /* ---- radius ------------------------------------------------------------
-     By rank, not one value everywhere: chips and tags 6, controls 10, panels
-     14, sheets and dialogs 20. 999px is for what is genuinely round. */
-  --r-xs: 4px;
-  --r-sm: 6px;
-  --r-md: 10px;
-  --r-lg: 14px;
-  --r-xl: 20px;
+     By rank, as iOS does it: tags 6, small chips 8, fields and menus 12,
+     panels and grouped lists 18, sheets 28. Buttons, segmented controls and
+     search fields are capsules (999px). */
+  --r-xs: 6px;
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 18px;
+  --r-xl: 28px;
   --r-full: 999px;
 
   /* ---- type --------------------------------------------------------------
@@ -116,13 +96,14 @@
   --fs-2xl: clamp(21px, 1rem + 1vw, 28px);
   --fs-3xl: clamp(28px, 1.25rem + 2vw, 40px);
 
-  /* Headlines and the big figures: the body family, expanded. A theme may
-     swap the face (Clay sets a serif); weight and width travel with it. */
+  /* Headlines and the big figures: the system face, bold, as iOS sets its
+     large titles. A theme may swap the face (Clay sets a serif). */
   --font-display: var(--font-sans);
-  --fw-display: 600;
-  --display-stretch: 116%;
+  --fw-display: 700;
+  --display-stretch: 100%;
   --font-serif: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
-  --font-sans: 'Archivo', 'Archivo Fallback', -apple-system, 'Segoe UI', Arial, sans-serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro', system-ui,
+    'Segoe UI Variable Text', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   /* Figures. The body face with tabular digits (set on <body>) — kept as its
      own token so every "this is a number" site still says so. */
   --font-mono: var(--font-sans);
@@ -158,6 +139,9 @@
   --dur-fast: 120ms;
   --dur: 200ms;
   --dur-slow: 280ms;
+  /* iOS's sheet spring, as a curve: quick to leave, long to settle. */
+  --ease-ios: cubic-bezier(0.32, 0.72, 0, 1);
+  --dur-sheet: 460ms;
 
   /* ---- layout ------------------------------------------------------------ */
   /* The detail panel's width — and, docked, the space the shell holds for it.

@@ -13,7 +13,7 @@
      Charting ......... TradingView's lightweight-charts defaults + its UI greys
      Indigo ........... Linear's app palette (near-black, #5e6ad2 / #7170ff)
      Terminal Amber ... the Bloomberg Terminal's black and amber
-     FiveAlpha ........ the house style, DESIGN.md (navy, porcelain, gold)
+     FiveAlpha ........ the house style, DESIGN.md (iOS system colours)
      Clay ............. Claude-style: cream, coral, serif display
    Where a source colour fails WCAG AA as text on its own grounds (Catppuccin
    Latte's green, Nord's red, Rosé Pine's muted greys…) it is moved the least
@@ -48,75 +48,77 @@
    The first block doubles as the fallback for an unknown or missing id.
    ========================================================================== */
 
-/* ---- FiveAlpha — the house style (DESIGN.md). Porcelain, navy ink, gold. ---
-   Daylight: a cool porcelain page, white panels, navy ink buttons. Gold is the
-   accent, set as antique gold (#92650f) wherever it has to read as text. */
+/* ---- FiveAlpha — the house style (DESIGN.md): iOS system colours. --------
+   Apple's own palette: grouped-grey page, white panels, black label, system
+   blue as the tint. Where a system colour is under 4.5:1 as text (blue, green,
+   red, orange and secondaryLabel all are on white), it is moved the least
+   distance in lightness that clears it — Apple's "increased contrast" idea. */
 :root,
 [data-theme='fivealpha-light'] {
   color-scheme: light;
-  --canvas: #f3f5f9;
+  --canvas: #f2f2f7;
   --surface: #ffffff;
-  --surface-hover: #f7f9fc;
-  --surface-2: #eef1f6;
+  --surface-hover: #f7f7fa;
+  --surface-2: #eeeef0;
   --surface-3: #ffffff;
   --raised: #ffffff;
-  --outline: #dde2ec;
-  --outline-faint: #ebeef4;
-  --rule: #cfd6e3;
-  --on-surface: #0a1326;
-  --on-surface-variant: #3b465e;
-  --on-surface-faint: #5c6782;
-  --primary: #92650f;
-  --primary-hover: #7a540c;
-  --primary-container: #fbf1da;
+  --outline: #d1d1d6;
+  --outline-faint: #e5e5ea;
+  --rule: #c6c6c8;
+  --on-surface: #000000;
+  --on-surface-variant: #545459;
+  --on-surface-faint: #6c6c70;
+  --primary: #0068da;
+  --primary-hover: #0058b9;
+  --primary-container: #e6f0ff;
   --on-primary: #ffffff;
-  --btn-bg: #0f1b33;
+  --btn-bg: #0071e3;
   --btn-fg: #ffffff;
-  --btn-hover: #1d2c4a;
-  --up: #0e7e3f;
-  --up-container: #e3f6ea;
-  --down: #d2193f;
-  --down-container: #fde8ec;
-  --warn: #b36205;
+  --btn-hover: #0064cc;
+  --up: #207c37;
+  --up-container: #e3f6e8;
+  --down: #d70015;
+  --down-container: #ffe8e6;
+  --warn: #ad6500;
   --on-warn: #ffffff;
-  --shadow-tint: rgba(15, 27, 51, 0.06);
-  --shadow-deep: rgba(15, 27, 51, 0.16);
-  --scrim: rgba(8, 13, 26, 0.4);
+  --shadow-tint: rgba(0, 0, 0, 0.04);
+  --shadow-deep: rgba(0, 0, 0, 0.12);
+  --scrim: rgba(0, 0, 0, 0.32);
 }
 
-/* ---- FiveAlpha Night — deep navy, one gold. -------------------------------
-   The page is the darkest step and panels rise out of it in blue, never grey.
-   Gold fills the primary action: the one warm thing on a cool screen. */
+/* ---- FiveAlpha Night — iOS dark. -------------------------------------------
+   True black page, #1c1c1e panels rising out of it, the system's dark blue,
+   green and red. Filled buttons keep a deeper blue so white reads on them. */
 [data-theme='fivealpha-dark'] {
   color-scheme: dark;
-  --canvas: #070b14;
-  --surface: #0c1220;
-  --surface-hover: #121a2c;
-  --surface-2: #141c2f;
-  --surface-3: #101829;
-  --raised: #222c47;
-  --outline: rgba(160, 176, 220, 0.14);
-  --outline-faint: rgba(160, 176, 220, 0.08);
-  --rule: rgba(160, 176, 220, 0.2);
-  --on-surface: #edf1fa;
-  --on-surface-variant: #aeb8d0;
-  --on-surface-faint: #8590ab;
-  --primary: #e9b949;
-  --primary-hover: #f3cb6b;
-  --primary-container: #18223a;
-  --on-primary: #1a1203;
-  --btn-bg: #e9b949;
-  --btn-fg: #1a1203;
-  --btn-hover: #f3cb6b;
-  --up: #3dd68c;
-  --up-container: #0e2a22;
-  --down: #ff6b81;
-  --down-container: #33131f;
-  --warn: #fb923c;
-  --on-warn: #1a0d03;
-  --shadow-tint: rgba(0, 0, 0, 0.45);
-  --shadow-deep: rgba(0, 0, 0, 0.7);
-  --scrim: rgba(2, 5, 12, 0.66);
+  --canvas: #000000;
+  --surface: #1c1c1e;
+  --surface-hover: #242426;
+  --surface-2: #2c2c2e;
+  --surface-3: #1c1c1e;
+  --raised: #636366;
+  --outline: rgba(84, 84, 88, 0.65);
+  --outline-faint: rgba(84, 84, 88, 0.36);
+  --rule: rgba(84, 84, 88, 0.85);
+  --on-surface: #ffffff;
+  --on-surface-variant: #aeaeb2;
+  --on-surface-faint: #939397;
+  --primary: #2b94ff;
+  --primary-hover: #4da6ff;
+  --primary-container: #0c2647;
+  --on-primary: #001a33;
+  --btn-bg: #0071e3;
+  --btn-fg: #ffffff;
+  --btn-hover: #0064cc;
+  --up: #30d158;
+  --up-container: #0e2b17;
+  --down: #ff594f;
+  --down-container: #3a1513;
+  --warn: #ff9f0a;
+  --on-warn: #000000;
+  --shadow-tint: rgba(0, 0, 0, 0.5);
+  --shadow-deep: rgba(0, 0, 0, 0.75);
+  --scrim: rgba(0, 0, 0, 0.55);
 }
 
 /* ---- Clay — Claude-style (DESIGN.md). Cream canvas, coral, serif display. --

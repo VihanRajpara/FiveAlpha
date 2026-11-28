@@ -23,14 +23,14 @@ export interface Theme {
 }
 
 export const THEMES: readonly Theme[] = [
-  { id: 'fivealpha-light', name: 'FiveAlpha', scheme: 'light', note: 'House style · porcelain' },
+  { id: 'fivealpha-light', name: 'FiveAlpha', scheme: 'light', note: 'House style · iOS light' },
   { id: 'clay-light', name: 'Clay', scheme: 'light', note: 'Claude-style · coral' },
   { id: 'geist-light', name: 'Geist Light', scheme: 'light', note: 'Vercel · monochrome' },
   { id: 'primer-light', name: 'Primer Light', scheme: 'light', note: 'GitHub · cool neutral' },
   { id: 'chart-light', name: 'Charting Light', scheme: 'light', note: 'TradingView-style' },
   { id: 'rose-pine-dawn', name: 'Rosé Pine Dawn', scheme: 'light', note: 'Warm parchment · iris' },
   { id: 'catppuccin-latte', name: 'Catppuccin Latte', scheme: 'light', note: 'Soft pastel · mauve' },
-  { id: 'fivealpha-dark', name: 'FiveAlpha Night', scheme: 'dark', note: 'House style · navy & gold' },
+  { id: 'fivealpha-dark', name: 'FiveAlpha Night', scheme: 'dark', note: 'House style · iOS dark' },
   { id: 'clay-dark', name: 'Clay Dark', scheme: 'dark', note: 'Claude-style · charcoal' },
   { id: 'geist-dark', name: 'Geist Dark', scheme: 'dark', note: 'Vercel · pure black' },
   { id: 'indigo', name: 'Indigo', scheme: 'dark', note: 'Linear-style' },
