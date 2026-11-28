@@ -4859,166 +4859,133 @@ body {
 
 /* ---------- sign-in ---------- */
 
-/* The signed-out page. On a wide screen it splits: the brand half on the left
-   (always the night palette), the form on the page's own ground on the right.
-   Narrower, it is one card, centred. Same ink and the same gold as the app it
-   opens into, so the two read as one product. */
+/* The signed-out page: a brand panel (always the night palette — the attribute
+   on it re-scopes the theme tokens) and the form standing on the page's own
+   ground. Stacked on a phone, side by side from 960px; one design either way.
+   Same ink and the same gold as the app it opens into. */
 .login-page {
   position: relative;
   display: flex;
+  flex-direction: column;
   min-height: 100vh;
   min-height: 100dvh;
-  padding: var(--sp-7) var(--gutter);
-  padding-top: max(var(--sp-7), env(safe-area-inset-top));
-  padding-bottom: max(var(--sp-7), env(safe-area-inset-bottom));
+  padding: max(var(--sp-3), env(safe-area-inset-top)) var(--sp-3)
+    max(var(--sp-6), env(safe-area-inset-bottom));
   background: var(--canvas);
 }
 
+/* Inset and rounded on a phone, so it reads as a panel whatever colour the
+   browser paints its own bar above it. */
 .login-art {
-  display: none;
+  --art-pad: var(--sp-5);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-6);
+  padding: var(--sp-5) var(--art-pad) 0;
+  overflow: hidden;
+  border: 1px solid var(--outline);
+  border-radius: var(--r-xl);
+  background: var(--canvas);
+  color: var(--on-surface);
+  isolation: isolate;
 }
 
-@media (min-width: 960px) {
-  .login-page {
-    display: grid;
-    grid-template-columns: minmax(0, 1.15fr) minmax(420px, 0.85fr);
-    padding: 0;
-  }
+/* A faint instrument grid, fading toward the copy. */
+.login-art::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: linear-gradient(var(--outline-faint) 1px, transparent 1px),
+    linear-gradient(90deg, var(--outline-faint) 1px, transparent 1px);
+  background-size: 56px 56px;
+  -webkit-mask-image: linear-gradient(to top, #000 10%, transparent 70%);
+  mask-image: linear-gradient(to top, #000 10%, transparent 70%);
+}
 
-  .login-art {
-    --art-pad: clamp(40px, 5vw, 80px);
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    gap: var(--sp-10);
-    padding: var(--sp-12) var(--art-pad) 0;
-    overflow: hidden;
-    background: var(--canvas);
-    color: var(--on-surface);
-    border-right: 1px solid var(--outline);
-    isolation: isolate;
-  }
+.login-art-logo {
+  width: 132px;
+  aspect-ratio: 4.444;
+  background: var(--on-surface);
+  -webkit-mask: url('/brand/lockup.webp') left center / contain no-repeat;
+  mask: url('/brand/lockup.webp') left center / contain no-repeat;
+}
 
-  /* A faint instrument grid, fading toward the copy. */
-  .login-art::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    background-image: linear-gradient(var(--outline-faint) 1px, transparent 1px),
-      linear-gradient(90deg, var(--outline-faint) 1px, transparent 1px);
-    background-size: 56px 56px;
-    -webkit-mask-image: linear-gradient(to top, #000 10%, transparent 70%);
-    mask-image: linear-gradient(to top, #000 10%, transparent 70%);
-  }
+.login-art-copy {
+  margin-top: auto;
+}
 
-  .login-art-logo {
-    width: 168px;
-    aspect-ratio: 4.444;
-    background: var(--on-surface);
-    -webkit-mask: url('/brand/lockup.webp') left center / contain no-repeat;
-    mask: url('/brand/lockup.webp') left center / contain no-repeat;
-  }
+.login-art-title {
+  max-width: 14ch;
+  margin: 0;
+  font-family: var(--font-display);
+  font-stretch: 125%;
+  font-size: clamp(32px, 1.2rem + 2.4vw, 60px);
+  font-weight: 600;
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
 
-  .login-art-copy {
-    margin-top: auto;
-  }
+.login-art-sub {
+  max-width: 44ch;
+  margin: var(--sp-3) 0 0;
+  font-size: var(--fs-md);
+  line-height: 1.55;
+  color: var(--on-surface-variant);
+}
 
-  .login-art-title {
-    max-width: 13ch;
-    margin: 0;
-    font-family: var(--font-display);
-    font-stretch: 125%;
-    font-size: clamp(36px, 1.2rem + 2.4vw, 60px);
-    font-weight: 600;
-    line-height: 1.02;
-    letter-spacing: -0.03em;
-    text-wrap: balance;
-  }
+.login-art-chart {
+  flex: none;
+  display: block;
+  width: calc(100% + 2 * var(--art-pad));
+  height: 112px;
+  margin: 0 calc(-1 * var(--art-pad));
+  overflow: visible;
+}
 
-  .login-art-sub {
-    max-width: 44ch;
-    margin: var(--sp-5) 0 0;
-    font-size: var(--fs-lg);
-    line-height: 1.55;
-    color: var(--on-surface-variant);
-  }
+.login-art-stop-a {
+  stop-color: var(--primary);
+  stop-opacity: 0.22;
+}
 
-  .login-art-chart {
-    flex: none;
-    display: block;
-    width: calc(100% + 2 * var(--art-pad));
-    height: clamp(140px, 24vh, 240px);
-    margin: 0 calc(-1 * var(--art-pad));
-    overflow: visible;
-  }
+.login-art-stop-b {
+  stop-color: var(--primary);
+  stop-opacity: 0;
+}
 
-  .login-art-stop-a {
-    stop-color: var(--primary);
-    stop-opacity: 0.22;
-  }
+.login-art-area {
+  fill: url(#login-art-fill);
+  animation: fade-in 1.2s var(--ease-out) 0.5s both;
+}
 
-  .login-art-stop-b {
-    stop-color: var(--primary);
-    stop-opacity: 0;
-  }
+.login-art-stop {
+  fill: none;
+  stroke: var(--on-surface-faint);
+  stroke-width: 1.25;
+  stroke-dasharray: 4 5;
+  vector-effect: non-scaling-stroke;
+  opacity: 0.7;
+}
 
-  .login-art-area {
-    fill: url(#login-art-fill);
-    animation: fade-in 1.2s var(--ease-out) 0.5s both;
-  }
+/* The one orchestrated moment in the product: the line draws itself once. */
+.login-art-line {
+  fill: none;
+  stroke: var(--primary);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: login-draw 1.6s var(--ease-in-out) 0.15s forwards;
+}
 
-  .login-art-stop {
-    fill: none;
-    stroke: var(--on-surface-faint);
-    stroke-width: 1.25;
-    stroke-dasharray: 4 5;
-    vector-effect: non-scaling-stroke;
-    opacity: 0.7;
-  }
-
-  /* The one orchestrated moment in the product: the line draws itself once. */
-  .login-art-line {
-    fill: none;
-    stroke: var(--primary);
-    stroke-width: 2.5;
-    stroke-linecap: round;
-    vector-effect: non-scaling-stroke;
-    stroke-dasharray: 1;
-    stroke-dashoffset: 1;
-    animation: login-draw 1.6s var(--ease-in-out) 0.15s forwards;
-  }
-
-  .login-art-dot {
-    fill: var(--primary);
-    stroke: var(--canvas);
-    stroke-width: 3;
-    animation: fade-in var(--dur-slow) var(--ease-out) 1.1s both;
-  }
-
-  /* The form stands on the page itself rather than in a card. Scoped through
-     the page so it outranks the card rules further down. */
-  .login-page .login-card {
-    align-self: center;
-    justify-self: center;
-    width: min(360px, 100% - 2 * var(--gutter));
-    margin: 0;
-    padding: var(--sp-8) 0;
-    border: 0;
-    background: transparent;
-    box-shadow: none;
-    text-align: left;
-  }
-
-  /* The art carries the lockup on this layout. */
-  .login-page .login-card .login-mark {
-    display: none;
-  }
-
-  .login-page .login-title {
-    font-size: var(--fs-3xl);
-    letter-spacing: -0.02em;
-  }
+.login-art-dot {
+  fill: var(--primary);
+  stroke: var(--canvas);
+  stroke-width: 3;
+  animation: fade-in var(--dur-slow) var(--ease-out) 1.1s both;
 }
 
 @keyframes login-draw {
@@ -5034,21 +5001,84 @@ body {
   }
 }
 
+@media (min-width: 960px) {
+  .login-page {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(420px, 0.85fr);
+    padding: 0;
+  }
+
+  .login-art {
+    --art-pad: clamp(40px, 5vw, 80px);
+    gap: var(--sp-10);
+    padding: var(--sp-12) var(--art-pad) 0;
+    border: 0;
+    border-right: 1px solid var(--outline);
+    border-radius: 0;
+  }
+
+  .login-art-logo {
+    width: 168px;
+  }
+
+  .login-art-sub {
+    margin-top: var(--sp-5);
+    font-size: var(--fs-lg);
+  }
+
+  .login-art-chart {
+    height: clamp(140px, 24vh, 240px);
+  }
+
+  .login-card {
+    align-self: center;
+    justify-self: center;
+    width: min(360px, 100% - 2 * var(--gutter));
+    margin: 0;
+    padding: var(--sp-8) 0;
+  }
+}
+
+/* A short phone keeps the panel but drops the paragraph and some chart, so
+   the button stays above the fold. */
+@media (max-width: 959px) and (max-height: 740px) {
+  .login-art {
+    gap: var(--sp-4);
+  }
+
+  .login-art-sub {
+    display: none;
+  }
+
+  .login-art-chart {
+    height: 80px;
+  }
+}
+
+/* A landscape phone has no height for a panel above the form: the panel goes
+   and the small lockup comes back over the form. */
+@media (max-width: 959px) and (max-height: 640px) {
+  .login-art {
+    display: none;
+  }
+
+  .login-page .login-mark {
+    display: block;
+  }
+}
+
 .login-card {
   position: relative;
   z-index: 1;
-  margin: auto;
   display: flex;
   flex-direction: column;
   align-items: stretch;
   gap: var(--sp-3);
-  width: min(400px, 100%);
-  padding: var(--sp-8) var(--sp-7) var(--sp-6);
-  border: 1px solid var(--outline);
-  border-radius: var(--r-xl);
-  background: var(--surface);
-  box-shadow: var(--elev-3);
-  text-align: center;
+  width: 100%;
+  max-width: 400px;
+  margin: auto;
+  padding: var(--sp-6) var(--sp-5) 0;
+  text-align: left;
   animation: login-in var(--dur-slow) var(--ease-out);
 }
 
@@ -5066,17 +5096,18 @@ body {
 }
 
 .login-mark {
-  width: 120px;
-  margin: 0 auto var(--sp-3);
+  display: none;
+  width: 96px;
+  margin: 0 0 var(--sp-2);
 }
 
 .login-title {
   margin: 0;
   font-family: var(--font-display);
   font-stretch: var(--display-stretch);
-  font-size: var(--fs-2xl);
+  font-size: var(--fs-3xl);
   font-weight: var(--fw-display);
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
   color: var(--on-surface);
 }
 
@@ -5195,10 +5226,6 @@ body {
 }
 
 @media (max-width: 700px) {
-  .login-card {
-    padding: var(--sp-7) var(--sp-6) var(--sp-6);
-  }
-
   .whoami {
     display: none;
   }
@@ -5208,22 +5235,12 @@ body {
    rather than its bottom half. Keyed on height, not width — a wide window can
    be just as short. */
 @media (max-height: 640px) {
-  .login-page {
-    padding: var(--sp-4) var(--gutter);
-  }
-
   .login-card {
     gap: var(--sp-2);
-    padding: var(--sp-6) var(--sp-6) var(--sp-5);
-  }
-
-  .login-mark {
-    width: 96px;
-    margin-bottom: var(--sp-2);
   }
 
   .login-title {
-    font-size: var(--fs-xl);
+    font-size: var(--fs-2xl);
   }
 
   .login-sub {

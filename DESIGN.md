@@ -76,7 +76,7 @@ Depth comes from the surface steps first; shadows are for things that float.
 - **Summary**: one panel of six figures separated by 1px gaps, with a 3px breadth line along the bottom (advancing / unchanged / declining, proportional). On phones it is a one-row swipe strip and the line stays pinned to the visible width.
 - **Table**: quiet 500-weight header in `--on-surface-faint`; change values in `--r-sm` pills tinted by direction. On phones, rows become cards (`--elev-1`, gold ring when selected), with a frosted sticky sort bar and a floating capsule pager above the tab bar.
 - **Detail**: a right drawer on desktop and a bottom sheet on phones (`--r-xl` top corners, grabber). Big price in display type, chart, then facts.
-- **Sign-in**: wide screens split into a brand half (always Night palette: lockup, headline, self-drawing line over its trailing stop) and the form standing on the page. Narrow screens get one centred card.
+- **Sign-in**: a brand panel (always Night palette: lockup, headline, self-drawing line over its trailing stop) and the form standing on the page, no card. Side by side from 960px; stacked on phones, with the panel inset and rounded. Short phones drop the panel's paragraph; landscape phones drop the panel.
 - **Empty and error states**: say what happened and what to do next, in the interface's voice.
 
 ## Responsive
@@ -85,7 +85,7 @@ Depth comes from the surface steps first; shadows are for things that float.
 |---|---|
 | ≤ 700px | Bottom capsule tab bar, card rows, swipe summary, floating pager, sheets for detail and filters |
 | < 900px | Filters move into the sheet |
-| ≥ 960px | Sign-in splits |
+| ≥ 960px | Sign-in goes side by side |
 
 Verify at 390, 820 and 1440, in light and dark, with no horizontal overflow.
 
