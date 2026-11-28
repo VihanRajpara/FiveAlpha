@@ -943,6 +943,18 @@ export default function App({
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search symbol, company or ISIN"
             aria-label="Search shares"
+            // Tickers, not prose: no autocorrect turning TCS into "TVs", no
+            // capital forced on the first letter, no red squiggles.
+            autoComplete="off"
+            autoCorrect="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            // The phone keyboard's return key reads "Search", and pressing it
+            // puts the keyboard away so the results it was covering show.
+            enterKeyHint="search"
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') e.currentTarget.blur();
+            }}
           />
           {/* The shortcut, where the thing it operates is — a legend nobody has
               to go looking for, and it disappears once you are typing. */}

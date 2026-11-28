@@ -87,6 +87,8 @@ Depth comes from the surface steps first; shadows are for things that float.
 | < 900px | Filters move into the sheet |
 | ≥ 960px | Sign-in goes side by side |
 
+**On-screen keyboard.** The viewport uses `interactive-widget=resizes-content`, so on Android the page and every `dvh` sheet shrink to the space above the keyboard instead of being covered by it. On phones, while a text field has focus, the floating tab bar and pager slide away and return on blur. Text fields are 16px under touch so iOS never zooms. Every field states its return key (`enterKeyHint`), and the key does what it says: Search dismisses the keyboard, Done commits. Ticker fields turn off autocorrect, auto-capitalisation and spellcheck.
+
 Verify at 390, 820 and 1440, in light and dark, with no horizontal overflow.
 
 ## Don'ts

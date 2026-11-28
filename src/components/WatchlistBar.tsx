@@ -130,6 +130,7 @@ export function WatchlistBar({ shown, pane, onPane }: Props) {
               value={draft}
               autoFocus
               maxLength={40}
+              enterKeyHint="done"
               placeholder={editing === 'new' ? 'New list name' : 'Rename list'}
               aria-label={editing === 'new' ? 'New watchlist name' : 'Rename watchlist'}
               onChange={(e) => setDraft(e.target.value)}

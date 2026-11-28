@@ -6924,6 +6924,25 @@ a.screen-count {
     border-top: 0;
   }
 
+  /* While the keyboard is up, the floating tab bar and pager step aside:
+     pinned to the bottom of the screen, they would otherwise ride up on top of
+     the keyboard (Android) or hang mid-screen (iOS), over the very results
+     being typed for. They come back the moment the field lets go. */
+  .subbar > .viewnav.segmented,
+  .pagebar {
+    transition: translate var(--dur) var(--ease-out), opacity var(--dur) var(--ease-out),
+      visibility 0s linear;
+  }
+
+  :root:has(:is(input:not([type='color'], [type='checkbox'], [type='radio'], [type='range']), textarea):focus)
+    :is(.subbar > .viewnav.segmented, .pagebar) {
+    translate: 0 calc(100% + var(--tabbar-gap));
+    opacity: 0;
+    visibility: hidden;
+    transition: translate var(--dur) var(--ease-in), opacity var(--dur-fast) var(--ease-in),
+      visibility 0s linear var(--dur);
+  }
+
   .breadth-bar {
     position: sticky;
     left: 0;
