@@ -5,41 +5,55 @@
    acting on, so the figures are the product and everything else gets out of
    their way.
 
-   - Colour is a theme: fifteen of them in src/themes/themes.css, each built
-     from a published palette (Clay from DESIGN.md — the default —, Geist,
-     Primer, Catppuccin, Rosé Pine, Tokyo Night, Nord, and TradingView-,
-     Linear- and Bloomberg-style homages), chosen
-     from the palette button in the header. This file only ever names roles
-     (--canvas, --on-surface, --primary…), never a colour.
-   - Structure: hairline rules and a few surfaces, not stacks of cards.
-   - Accent: on under 5% of the pixels — focus, selection, the sorted column,
-     the star. Every theme keeps it clear of the market's green and red.
-   - Type: IBM Plex Sans for everything read at a glance. Its default figures
-     are tabular, so columns of numbers line up on the digit without a
-     monospaced face. Headlines and the big figures take --font-display, which
-     a theme may set to a serif (Clay does).
+   The house style (DESIGN.md) is a private bank after hours: deep navy and
+   one gold accent at night, porcelain and navy ink by day.
+
+   - Colour is a theme: the FiveAlpha pair is the default, and the picker
+     offers the others in src/themes/themes.css. This file only ever names
+     roles (--canvas, --on-surface, --primary…), never a colour.
+   - Structure: a few deliberate surfaces — the page, one panel per job, and
+     what floats above them. Hairlines inside a panel, shadows only outside.
+   - Accent: gold, on under 5% of the pixels — the primary action, focus,
+     selection, the sorted column, the star. Never green or red: those belong
+     to the market.
+   - Type: Archivo, one family on two axes. Normal width and tabular figures
+     for everything read in a column; expanded width (--display-stretch) for
+     headlines and the big figures, so the number that matters reads like a
+     dial rather than a cell.
    ========================================================================== */
 
-/* Self-hosted, subset to Latin + ₹ + the arrows/minus the tables print, and
-   variable on weight. `swap` so text paints in the fallback at once and never
-   waits on a font. */
+/* Self-hosted and variable on two axes, weight 400–750 and width 100–125,
+   cut down from Google Fonts' Latin file to those ranges.
+   ₹ is not in Google's Latin cut, so it is its own 2.5KB file that only
+   downloads on a page that prints one. `swap` so text paints at once. */
 @font-face {
-  font-family: 'IBM Plex Sans';
-  src: url('/fonts/plex-sans.woff2') format('woff2');
-  font-weight: 400 700;
+  font-family: 'Archivo';
+  src: url('/fonts/archivo.woff2') format('woff2');
+  font-weight: 400 750;
+  font-stretch: 100% 125%;
   font-style: normal;
   font-display: swap;
 }
 
-/* A metric-matched fallback, so the swap moves nothing: the system face is
-   scaled to the web font's widths and heights before the web font arrives.
-   This is what keeps CLS at zero on a cold load of a table of figures. */
 @font-face {
-  font-family: 'Plex Fallback';
+  font-family: 'Archivo';
+  src: url('/fonts/archivo-rupee.woff2') format('woff2');
+  font-weight: 400 750;
+  font-stretch: 100% 125%;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+20B9;
+}
+
+/* A metric-matched fallback, so the swap moves nothing: Arial measures within
+   0.2% of Archivo's width, so it only borrows Archivo's vertical metrics. This
+   is what keeps CLS at zero on a cold load of a table of figures. */
+@font-face {
+  font-family: 'Archivo Fallback';
   src: local('Arial'), local('Helvetica Neue'), local('Liberation Sans');
-  size-adjust: 102%;
-  ascent-override: 100%;
-  descent-override: 27%;
+  size-adjust: 100%;
+  ascent-override: 87.8%;
+  descent-override: 21%;
   line-gap-override: 0%;
 }
 
@@ -53,7 +67,7 @@
   font-weight: 400 700;
   font-style: normal;
   font-display: swap;
-  /* A Garamond's x-height is a fifth under Plex's; this brings a serif
+  /* A Garamond's x-height is a fifth under the sans's; this brings a serif
      headline up to the size its token promises beside the sans. */
   size-adjust: 110%;
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308,
@@ -71,19 +85,22 @@
      key: the theme's raised surface, a hairline, and a soft drop. */
   --seg-shadow: 0 1px 2px var(--shadow-tint), 0 0 0 1px var(--outline-faint);
 
-  /* Rules carry depth; shadows exist only for what genuinely floats. */
+  /* Hairlines carry depth inside a panel; shadows exist only for what floats,
+     and are stacked — a tight contact shadow plus a wide soft one — so a
+     floating thing reads as lifted rather than smudged. */
   --elev-1: 0 1px 2px var(--shadow-tint);
-  --elev-2: 0 4px 12px -2px var(--shadow-tint), 0 1px 2px var(--shadow-tint);
-  --elev-3: 0 24px 48px -16px var(--shadow-deep), 0 2px 6px var(--shadow-tint);
+  --elev-2: 0 1px 2px var(--shadow-tint), 0 8px 24px -8px var(--shadow-deep);
+  --elev-3: 0 2px 6px var(--shadow-tint), 0 18px 44px -14px var(--shadow-deep),
+    0 48px 96px -32px var(--shadow-deep);
 
   /* ---- radius ------------------------------------------------------------
-     Small and precise: a ledger is ruled, not rounded. 999px is for things
-     that are genuinely round (dots, meters). */
-  --r-xs: 2px;
-  --r-sm: 4px;
-  --r-md: 6px;
-  --r-lg: 8px;
-  --r-xl: 12px;
+     By rank, not one value everywhere: chips and tags 6, controls 10, panels
+     14, sheets and dialogs 20. 999px is for what is genuinely round. */
+  --r-xs: 4px;
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 14px;
+  --r-xl: 20px;
   --r-full: 999px;
 
   /* ---- type --------------------------------------------------------------
@@ -99,17 +116,15 @@
   --fs-2xl: clamp(21px, 1rem + 1vw, 28px);
   --fs-3xl: clamp(28px, 1.25rem + 2vw, 40px);
 
-  /* Headlines and the big figures. The same family as the body, set heavier:
-     every theme's references (Geist, Linear, Primer, TradingView) are sans
-     throughout, and a serif read as editorial rather than as an instrument. */
+  /* Headlines and the big figures: the body family, expanded. A theme may
+     swap the face (Clay sets a serif); weight and width travel with it. */
   --font-display: var(--font-sans);
-  /* A theme may swap the display face (Clay sets a serif); its weight travels
-     with it, since a serif headline at 600 reads as shouting. */
   --fw-display: 600;
+  --display-stretch: 116%;
   --font-serif: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
-  --font-sans: 'IBM Plex Sans', 'Plex Fallback', -apple-system, 'Segoe UI', Arial, sans-serif;
-  /* Figures. Plex's default digits are tabular, so this is the body face —
-     kept as its own token so every "this is a number" site still says so. */
+  --font-sans: 'Archivo', 'Archivo Fallback', -apple-system, 'Segoe UI', Arial, sans-serif;
+  /* Figures. The body face with tabular digits (set on <body>) — kept as its
+     own token so every "this is a number" site still says so. */
   --font-mono: var(--font-sans);
 
   /* ---- space -------------------------------------------------------------
@@ -620,6 +635,7 @@ body {
   gap: var(--sp-2);
   margin: 0;
   font-family: var(--font-display);
+  font-stretch: var(--display-stretch);
   font-size: var(--fs-xl);
   font-weight: var(--fw-display);
   letter-spacing: -0.01em;
@@ -683,10 +699,9 @@ body {
   align-items: center;
   gap: var(--sp-2);
   margin: 0 0 var(--sp-3);
-  font-size: var(--fs-xs);
+  font-size: var(--fs-sm);
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  letter-spacing: 0;
   color: var(--on-surface-variant);
 }
 
@@ -946,10 +961,9 @@ body {
 }
 
 .filter-label {
-  font-size: var(--fs-xs);
+  font-size: var(--fs-sm);
   font-weight: 500;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  letter-spacing: 0;
   color: var(--on-surface-faint);
   white-space: nowrap;
 }
@@ -985,7 +999,7 @@ body {
   height: 30px;
   padding: 0 var(--sp-3);
   border: 0;
-  border-radius: var(--r-sm);
+  border-radius: calc(var(--r-md) - 3px);
   background: transparent;
   color: var(--on-surface-variant);
   font-family: inherit;
@@ -1039,7 +1053,7 @@ body {
   height: var(--pill-h, 0);
   translate: var(--pill-x, 0) var(--pill-y, 0);
   opacity: var(--pill-o, 0);
-  border-radius: var(--r-sm);
+  border-radius: calc(var(--r-md) - 3px);
   background: var(--raised);
   box-shadow: var(--seg-shadow);
   pointer-events: none;
@@ -1059,7 +1073,7 @@ body {
 
 /* The sheet's tracks are one step rounder, and so is everything in them. */
 .sheet-group .segmented[data-pill]::before {
-  border-radius: var(--r-sm);
+  border-radius: calc(var(--r-md) - 3px);
 }
 
 /* ---------- buttons ---------- */
@@ -1075,10 +1089,14 @@ body {
   border-radius: var(--r-md);
   background: var(--btn-bg);
   color: var(--btn-fg);
+  /* A lit top edge and a contact shadow: a filled button is a key, not a
+     sticker. Ghost buttons drop both. */
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14), 0 1px 2px var(--shadow-tint),
+    0 2px 6px -2px var(--shadow-deep);
   font-family: inherit;
   font-size: var(--fs-base);
   font-weight: 600;
-  letter-spacing: 0;
+  letter-spacing: 0.005em;
   white-space: nowrap;
   cursor: pointer;
   transition: background var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out),
@@ -1298,15 +1316,53 @@ body {
  * compact at the touch breakpoint.
  */
 .summary {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(6, 1fr);
-  /* The rules between cells are the band's own background showing through a
+  /* The rules between cells are the panel's own background showing through a
   1px gap — they meet cleanly at every wrap, which per-cell borders do not. */
   gap: 1px;
   margin: var(--sp-3) var(--gutter) 0;
+  overflow: hidden;
   background: var(--outline-faint);
-  border-top: 1px solid var(--rule);
-  border-bottom: 1px solid var(--outline);
+  border: 1px solid var(--outline);
+  border-radius: var(--r-lg);
+  box-shadow: var(--elev-1);
+}
+
+/* The breadth line: three segments whose flex-grow is the count itself, so the
+   proportions are exact and a filter change glides rather than jumps. */
+.breadth-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  gap: 2px;
+  height: 3px;
+  pointer-events: none;
+}
+
+.breadth-bar span {
+  flex: 0 1 0;
+  min-width: 0;
+  transition: flex-grow var(--dur-slow) var(--ease-out);
+}
+
+.breadth-bar .b-up {
+  flex-grow: var(--b-up, 0);
+  background: var(--up);
+}
+
+.breadth-bar .b-flat {
+  flex-grow: var(--b-flat, 0);
+  background: var(--outline);
+}
+
+.breadth-bar .b-down {
+  flex-grow: var(--b-down, 0);
+  background: var(--down);
 }
 
 /* Under about 150px a tile truncates its own label, so six stop fitting here. */
@@ -1349,8 +1405,8 @@ body {
   flex-direction: column;
   gap: 2px;
   min-width: 0;
-  padding: var(--sp-3) var(--sp-4);
-  background: var(--canvas);
+  padding: var(--sp-4) var(--sp-5) calc(var(--sp-4) + 3px);
+  background: var(--surface);
   border: 0;
   border-radius: 0;
   transition: background var(--dur-fast) var(--ease-out);
@@ -1400,10 +1456,9 @@ body {
   display: flex;
   align-items: center;
   gap: var(--sp-1);
-  font-size: var(--fs-xs);
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  letter-spacing: 0;
   color: var(--on-surface-variant);
   white-space: nowrap;
   overflow: hidden;
@@ -1411,8 +1466,9 @@ body {
 }
 
 .stat-value {
-  margin-top: 2px;
+  margin-top: var(--sp-1);
   font-family: var(--font-display);
+  font-stretch: var(--display-stretch);
   font-size: var(--fs-2xl);
   font-weight: var(--fw-display);
   letter-spacing: -0.01em;
@@ -1508,6 +1564,7 @@ body {
 .report-title {
   margin: 0;
   font-family: var(--font-display);
+  font-stretch: var(--display-stretch);
   font-size: var(--fs-2xl);
   font-weight: var(--fw-display);
   letter-spacing: -0.01em;
@@ -1532,10 +1589,9 @@ body {
   align-items: center;
   gap: var(--sp-2);
   margin: 0 0 var(--sp-2);
-  font-size: var(--fs-xs);
+  font-size: var(--fs-sm);
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  letter-spacing: 0;
   color: var(--on-surface-variant);
 }
 
@@ -1651,6 +1707,7 @@ body {
 
 .lcard-move {
   font-family: var(--font-display);
+  font-stretch: var(--display-stretch);
   font-size: var(--fs-2xl);
   font-weight: var(--fw-display);
   letter-spacing: -0.01em;
@@ -1714,10 +1771,9 @@ body {
 .mis-panel-title,
 .mis-sub {
   margin: 0 0 var(--sp-2);
-  font-size: var(--fs-xs);
+  font-size: var(--fs-sm);
   font-weight: 500;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  letter-spacing: 0;
   color: var(--on-surface-variant);
 }
 
@@ -2073,9 +2129,9 @@ body {
 .th {
   padding: var(--sp-2) var(--sp-3) var(--sp-2);
   font-size: var(--fs-sm);
-  font-weight: 600;
+  font-weight: 500;
   letter-spacing: 0.01em;
-  color: var(--on-surface-variant);
+  color: var(--on-surface-faint);
   cursor: pointer;
   user-select: none;
   white-space: nowrap;
@@ -2113,10 +2169,9 @@ body {
    names under it, so the eye reads the leaves first and the grouping second. */
 .th-group {
   padding: var(--sp-2) var(--sp-3) var(--sp-1);
-  font-size: var(--fs-micro);
+  font-size: var(--fs-xs);
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  letter-spacing: 0;
   color: var(--on-surface-faint);
   cursor: default;
 }
@@ -2362,7 +2417,7 @@ body {
   gap: var(--sp-1);
   min-width: 78px;
   padding: var(--sp-1) var(--sp-2);
-  border-radius: var(--r-md);
+  border-radius: var(--r-sm);
   font-size: var(--fs-sm);
   font-weight: 600;
 }
@@ -2796,9 +2851,8 @@ body {
   display: flex;
   align-items: center;
   gap: var(--sp-2);
-  font-size: var(--fs-micro);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: var(--fs-xs);
+  letter-spacing: 0;
   color: var(--on-surface-faint);
 }
 
@@ -2884,9 +2938,8 @@ body {
   align-items: flex-start;
   gap: 0;
   color: var(--on-surface-faint);
-  font-size: var(--fs-micro);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: var(--fs-xs);
+  letter-spacing: 0;
   white-space: nowrap;
 }
 
@@ -2910,9 +2963,10 @@ body {
 
 .stack-price {
   flex: none;
-  font-family: var(--font-sans);
+  font-family: var(--font-display);
+  font-stretch: var(--display-stretch);
   font-size: var(--fs-lg);
-  font-weight: 600;
+  font-weight: var(--fw-display);
   letter-spacing: -0.01em;
 }
 
@@ -3344,6 +3398,7 @@ body {
 .drawer-head h2 {
   margin: 0 0 2px;
   font-family: var(--font-display);
+  font-stretch: var(--display-stretch);
   font-size: var(--fs-2xl);
   font-weight: var(--fw-display);
   letter-spacing: -0.01em;
@@ -3522,10 +3577,9 @@ body {
   margin: 0 -4px;
   padding: var(--sp-2) var(--sp-4) var(--sp-1);
   background: var(--surface-3);
-  font-size: var(--fs-micro);
+  font-size: var(--fs-xs);
   font-weight: 650;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  letter-spacing: 0;
   color: var(--on-surface-variant);
 }
 
@@ -3585,9 +3639,8 @@ body {
 }
 
 .alert-src {
-  font-size: var(--fs-xs);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  font-size: var(--fs-sm);
+  letter-spacing: 0;
   flex: none;
 }
 
@@ -3694,6 +3747,7 @@ body {
  */
 .drawer-price .ltp {
   font-family: var(--font-display);
+  font-stretch: var(--display-stretch);
   font-size: clamp(32px, 8cqi, 44px);
   font-weight: var(--fw-display);
   letter-spacing: -0.015em;
@@ -3784,10 +3838,9 @@ body {
   gap: var(--sp-2);
   margin: 0;
   padding: var(--sp-4) var(--sp-5) var(--sp-2);
-  font-size: var(--fs-xs);
+  font-size: var(--fs-sm);
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  letter-spacing: 0;
   color: var(--on-surface-variant);
 }
 
@@ -3853,10 +3906,9 @@ body {
 }
 
 .fact dt {
-  font-size: var(--fs-xs);
+  font-size: var(--fs-sm);
   font-weight: 500;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  letter-spacing: 0;
   color: var(--on-surface-faint);
   margin-bottom: var(--sp-1);
 }
@@ -4074,6 +4126,7 @@ body {
 .chart-full-head h2 {
   margin: 0;
   font-family: var(--font-display);
+  font-stretch: var(--display-stretch);
   font-size: var(--fs-xl);
   font-weight: calc(var(--fw-display) + 100);
   letter-spacing: -0.01em;
@@ -4099,6 +4152,7 @@ body {
 
 .chart-full-px > .num {
   font-family: var(--font-display);
+  font-stretch: var(--display-stretch);
   font-size: var(--fs-xl);
   font-weight: var(--fw-display);
   letter-spacing: -0.01em;
@@ -4636,10 +4690,9 @@ body {
 
 .proscons h4 {
   margin: 0 0 var(--sp-2);
-  font-size: var(--fs-xs);
+  font-size: var(--fs-sm);
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  letter-spacing: 0;
 }
 
 .proscons .pros h4 {
@@ -4790,6 +4843,7 @@ body {
 
 .center-msg strong {
   font-family: var(--font-display);
+  font-stretch: var(--display-stretch);
   color: var(--on-surface);
   font-size: var(--fs-xl);
   font-weight: var(--fw-display);
@@ -4875,6 +4929,7 @@ body {
 .login-title {
   margin: 0;
   font-family: var(--font-display);
+  font-stretch: var(--display-stretch);
   font-size: var(--fs-2xl);
   font-weight: var(--fw-display);
   letter-spacing: -0.01em;
@@ -4893,10 +4948,9 @@ body {
   align-items: stretch;
   gap: var(--sp-2);
   text-align: left;
-  font-size: var(--fs-xs);
+  font-size: var(--fs-sm);
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  letter-spacing: 0;
   color: var(--on-surface-variant);
 }
 
@@ -5251,8 +5305,8 @@ body {
   }
 
   .stat-label {
-    font-size: var(--fs-micro);
-    letter-spacing: 0.02em;
+    font-size: var(--fs-sm);
+    letter-spacing: 0;
   }
 
   .stat-value {
@@ -5307,8 +5361,8 @@ body {
   .card {
     min-height: auto;
     border-radius: 0;
-    border-left: 0;
-    border-right: 0;
+    border: 0;
+    background: transparent;
     /* Was clipping the corners; it would also trap the sticky sort bar and
        pager, which have nothing to stick to inside a clipped box. */
     overflow: visible;
@@ -5333,13 +5387,13 @@ body {
     /* Clears the sticky sort bar when a sort or page change scrolls here. */
     scroll-margin-top: 56px;
     background: var(--canvas);
-    padding: var(--sp-3);
+    padding: var(--sp-2) var(--gutter) var(--sp-3);
   }
 
   .table-wrap[data-layout='mobile'] .tbody {
     display: flex;
     flex-direction: column;
-    gap: var(--sp-3);
+    gap: var(--sp-2);
   }
 
   /* Rows are in normal flow rather than placed by the virtualiser, and are free
@@ -5348,17 +5402,18 @@ body {
     position: static;
     height: auto;
     min-height: 64px;
-    padding: var(--sp-3) var(--sp-4);
+    padding: var(--sp-4);
     background: var(--surface);
     border: 1px solid var(--outline-faint);
     border-radius: var(--r-lg);
+    box-shadow: var(--elev-1);
   }
 
   /* The border does the marking here; the inset left bar it uses on the grid
      would be clipped by the radius and read as a smudge. */
   .table-wrap[data-layout='mobile'] .tr[data-selected='true'] {
     border-color: var(--primary);
-    box-shadow: none;
+    box-shadow: 0 0 0 1px var(--primary), var(--elev-1);
   }
 
   .sortbar {
@@ -5863,6 +5918,7 @@ a.screen-count {
 
 .sig-banner-price {
   font-family: var(--font-display);
+  font-stretch: var(--display-stretch);
   font-size: var(--fs-xl);
   font-weight: calc(var(--fw-display) + 100);
   letter-spacing: -0.01em;
@@ -5997,45 +6053,29 @@ a.screen-count {
   flex: none;
 }
 
-/* Tabs, not a picker: the track and the ink thumb go, and the shared sliding
-   thumb (src/lib/motion.ts) is re-cut into a 2px amber underline that glides
-   between the two sections. */
+/* The page's two sections are its top-level switch, so they get the one
+   segmented track with presence: a raised thumb that slides between them, the
+   chosen section's icon lit in the accent. */
 .viewnav.segmented {
-  gap: var(--sp-1);
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--outline-faint);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
 }
 
 .viewnav.segmented button {
   display: inline-flex;
   align-items: center;
   gap: var(--sp-2);
-  height: var(--ctl);
-  padding: 0 var(--sp-3);
+  height: 32px;
+  padding: 0 var(--sp-4) 0 var(--sp-3);
+  border-radius: calc(var(--r-md) - 4px);
   font-weight: 600;
 }
 
-.viewnav.segmented button[data-active='true'],
-.viewnav.segmented[data-pill] button[data-active='true']:hover {
-  background: transparent;
-  /* The segmented key's ring belongs to pickers; a tab only gets the rule. */
-  box-shadow: none;
-  color: var(--on-surface);
-}
-
-/* Before the thumb has been measured, the active tab carries its own rule. */
-.viewnav.segmented:not([data-pill]) button[data-active='true'] {
-  box-shadow: inset 0 -2px 0 var(--primary);
-}
-
 .viewnav.segmented[data-pill]::before {
-  box-shadow: none;
-  height: 2px;
-  translate: var(--pill-x, 0) calc(var(--pill-y, 0) + var(--pill-h, 0) - 2px);
-  border-radius: 0;
-  background: var(--primary);
+  border-radius: calc(var(--r-md) - 4px);
 }
 
 .viewnav-icon {
@@ -6049,7 +6089,7 @@ a.screen-count {
 
 /* A rule between the sections and the filters that act on them. */
 .subbar > .viewnav {
-  margin-right: var(--sp-3);
+  margin-right: var(--sp-4);
 }
 
 .subbar > .viewnav::after {
@@ -6057,7 +6097,7 @@ a.screen-count {
   position: absolute;
   top: var(--sp-2);
   bottom: var(--sp-2);
-  right: calc(-1 * var(--sp-2) - 1px);
+  right: calc(-1 * var(--sp-3) - 1px);
   width: 1px;
   background: var(--outline);
 }
@@ -6554,14 +6594,16 @@ a.screen-count {
 /* ---------- phone: the bottom tab bar ----------
 
    On a phone the two sections move from the sub-bar to the bottom edge, where a
-   thumb already rests. The element is the same — the same tablist, the same
-   roving focus, the same sliding indicator (now a rule along its top edge) — so
-   keyboard and screen-reader order are untouched; only where it is painted
-   changes. `--nav-h` is read by the shell's bottom padding and the sticky pager
-   so neither ends up under it. */
+   thumb already rests: a floating capsule held clear of the screen's edges, with
+   the same sliding thumb as the desktop control. The element is the same — the
+   same tablist, the same roving focus — so keyboard and screen-reader order are
+   untouched; only where it is painted changes. `--nav-h` is the space it
+   claims, read by the shell's bottom padding and the sticky pager. */
 @media (max-width: 700px) {
   :root {
-    --nav-h: calc(56px + env(safe-area-inset-bottom, 0px));
+    --tabbar-h: 60px;
+    --tabbar-gap: max(10px, env(safe-area-inset-bottom, 0px));
+    --nav-h: calc(var(--tabbar-h) + var(--tabbar-gap) + 8px);
     /* The two smallest steps come up a pixel: captions that read at 10px on
        a laptop held at arm's length are below what a phone screen should ask. */
     --fs-micro: 11px;
@@ -6570,26 +6612,29 @@ a.screen-count {
 
   .subbar > .viewnav.segmented {
     position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
+    left: var(--gutter);
+    right: var(--gutter);
+    bottom: var(--tabbar-gap);
     z-index: 30;
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 0;
-    margin: 0;
-    height: var(--nav-h);
-    padding: 0 var(--gutter) env(safe-area-inset-bottom, 0px);
-    border-top: 1px solid var(--outline);
-    /* Solid where blur is not available; translucent over the list where it is. */
-    background: var(--canvas);
+    margin: 0 auto;
+    max-width: 420px;
+    height: var(--tabbar-h);
+    padding: 5px;
+    border: 1px solid var(--outline);
+    border-radius: var(--r-full);
+    /* Solid where blur is not available; frosted over the list where it is. */
+    background: var(--surface-3);
+    box-shadow: var(--elev-3);
   }
 
   @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
     .subbar > .viewnav.segmented {
-      background: color-mix(in srgb, var(--canvas) 86%, transparent);
-      -webkit-backdrop-filter: saturate(1.3) blur(14px);
-      backdrop-filter: saturate(1.3) blur(14px);
+      background: color-mix(in srgb, var(--surface-3) 88%, transparent);
+      -webkit-backdrop-filter: saturate(1.6) blur(20px);
+      backdrop-filter: saturate(1.6) blur(20px);
     }
   }
 
@@ -6602,33 +6647,116 @@ a.screen-count {
     flex-direction: column;
     justify-content: center;
     gap: 2px;
-    height: 56px;
+    height: 100%;
     padding: 0;
+    border-radius: var(--r-full);
     font-size: var(--fs-xs);
-    letter-spacing: 0.02em;
+    letter-spacing: 0.01em;
   }
 
   .subbar > .viewnav.segmented[data-pill]::before {
     translate: var(--pill-x, 0) var(--pill-y, 0);
+    border-radius: var(--r-full);
+    background: var(--primary-container);
+    box-shadow: none;
   }
 
-  .viewnav.segmented:not([data-pill]) button[data-active='true'] {
-    box-shadow: inset 0 2px 0 var(--primary);
+  .subbar > .viewnav.segmented button[data-active='true'] {
+    color: var(--on-surface);
+  }
+
+  /* Before the thumb is measured, the active tab carries its own fill. */
+  .subbar > .viewnav.segmented:not([data-pill]) button[data-active='true'] {
+    background: var(--primary-container);
+    box-shadow: none;
   }
 
   /* The count rides on the icon's shoulder, like any tab-bar badge. */
   .subbar > .viewnav .viewnav-count {
     position: absolute;
-    top: 6px;
-    left: calc(50% + 6px);
+    top: 5px;
+    left: calc(50% + 7px);
     margin: 0;
-    color: var(--on-surface);
-    background: var(--surface-2);
+    color: var(--on-primary);
+    background: var(--primary);
   }
 
-  /* The pager sticks above the tab bar rather than under it. */
+  /* The pager sticks above the tab bar rather than under it — as a second,
+     smaller capsule, so the two floating controls read as one family instead
+     of a band of page cut off above a pill. */
   .pagebar {
     bottom: var(--nav-h);
+    margin: var(--sp-2) var(--gutter);
+    padding: var(--sp-1) var(--sp-1) var(--sp-1) var(--sp-2);
+    border: 1px solid var(--outline);
+    border-radius: var(--r-full);
+    background: var(--surface-3);
+    box-shadow: var(--elev-2);
+  }
+
+  @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+    .pagebar {
+      background: color-mix(in srgb, var(--surface-3) 88%, transparent);
+      -webkit-backdrop-filter: saturate(1.6) blur(20px);
+      backdrop-filter: saturate(1.6) blur(20px);
+    }
+
+    /* The sort bar frosts over the cards scrolling under it, rather than
+       being a solid band laid across the list. */
+    .sortbar {
+      background: color-mix(in srgb, var(--canvas) 82%, transparent);
+      -webkit-backdrop-filter: saturate(1.4) blur(16px);
+      backdrop-filter: saturate(1.4) blur(16px);
+      border-bottom-color: var(--outline-faint);
+    }
+  }
+
+  .pagebar .menu-btn {
+    border-radius: var(--r-full);
+  }
+
+  /* One line, always: a capsule that wraps is a blob. */
+  .pagebar {
+    flex-wrap: nowrap;
+    gap: var(--sp-1);
+  }
+
+  .pagebar-group {
+    gap: 0;
+  }
+
+  /* Breadth goes from two rows of three to one row you swipe: the six figures
+     stay a thumb away and the list starts half a screen higher. The line moves
+     from an overlay to the strip's second row, so it spans all six tiles. */
+  .summary {
+    grid-template-columns: repeat(6, minmax(106px, 1fr));
+    grid-template-rows: auto 3px;
+    container-type: inline-size;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scroll-padding: 0 var(--sp-1);
+    scrollbar-width: none;
+  }
+
+  .summary::-webkit-scrollbar {
+    display: none;
+  }
+
+  .stat {
+    grid-row: 1;
+    scroll-snap-align: start;
+    padding: var(--sp-3);
+  }
+
+  /* Pinned to the strip's visible width, not its scroll width: stretched across
+     all six tiles, only the advancing end would ever be on screen. */
+  .breadth-bar {
+    position: sticky;
+    left: 0;
+    grid-row: 2;
+    grid-column: 1 / -1;
+    width: 100cqw;
   }
 }
 
@@ -6753,6 +6881,7 @@ a.screen-count {
   padding-bottom: var(--sp-2);
   border-bottom: 1px solid var(--rule);
   font-family: var(--font-display);
+  font-stretch: var(--display-stretch);
   font-size: clamp(64px, 12vw, 112px);
   font-weight: var(--fw-display);
   line-height: 1;
@@ -6764,6 +6893,7 @@ a.screen-count {
 .notfound-title {
   margin: var(--sp-6) 0 var(--sp-2);
   font-family: var(--font-display);
+  font-stretch: var(--display-stretch);
   font-size: var(--fs-2xl);
   font-weight: var(--fw-display);
   line-height: 1.2;
@@ -6848,6 +6978,7 @@ a.screen-count {
 
 .table-empty strong {
   font-family: var(--font-display);
+  font-stretch: var(--display-stretch);
   font-size: var(--fs-xl);
   font-weight: var(--fw-display);
   color: var(--on-surface);
@@ -6934,6 +7065,7 @@ a.screen-count {
 .theme-head h2 {
   margin: 0;
   font-family: var(--font-display);
+  font-stretch: var(--display-stretch);
   font-size: var(--fs-xl);
   font-weight: var(--fw-display);
   line-height: 1.2;
@@ -6952,10 +7084,9 @@ a.screen-count {
 
 .theme-group-label {
   margin: 0 0 var(--sp-2);
-  font-size: var(--fs-xs);
+  font-size: var(--fs-sm);
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  letter-spacing: 0;
   color: var(--on-surface-variant);
 }
 

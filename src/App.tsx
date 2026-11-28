@@ -1146,6 +1146,20 @@ export default function App({
             </button>
           );
         })}
+        {/* The day's breadth as one line along the panel's foot: advancing,
+            unchanged and declining in proportion. The tiles above state the
+            same counts, so this is for the eye only. */}
+        <div
+          className="breadth-bar"
+          aria-hidden
+          style={
+            { '--b-up': breadth.up, '--b-flat': breadth.flat, '--b-down': breadth.down } as React.CSSProperties
+          }
+        >
+          <span className="b-up" />
+          <span className="b-flat" />
+          <span className="b-down" />
+        </div>
       </section>
       )}
 

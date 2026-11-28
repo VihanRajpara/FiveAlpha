@@ -13,7 +13,8 @@
      Charting ......... TradingView's lightweight-charts defaults + its UI greys
      Indigo ........... Linear's app palette (near-black, #5e6ad2 / #7170ff)
      Terminal Amber ... the Bloomberg Terminal's black and amber
-     Clay ............. DESIGN.md (Claude-style: cream, coral, serif display)
+     FiveAlpha ........ the house style, DESIGN.md (navy, porcelain, gold)
+     Clay ............. Claude-style: cream, coral, serif display
    Where a source colour fails WCAG AA as text on its own grounds (Catppuccin
    Latte's green, Nord's red, Rosé Pine's muted greys…) it is moved the least
    distance in lightness that clears 4.5:1, keeping its hue. Every other value
@@ -47,6 +48,77 @@
    The first block doubles as the fallback for an unknown or missing id.
    ========================================================================== */
 
+/* ---- FiveAlpha — the house style (DESIGN.md). Porcelain, navy ink, gold. ---
+   Daylight: a cool porcelain page, white panels, navy ink buttons. Gold is the
+   accent, set as antique gold (#92650f) wherever it has to read as text. */
+:root,
+[data-theme='fivealpha-light'] {
+  color-scheme: light;
+  --canvas: #f3f5f9;
+  --surface: #ffffff;
+  --surface-hover: #f7f9fc;
+  --surface-2: #eef1f6;
+  --surface-3: #ffffff;
+  --raised: #ffffff;
+  --outline: #dde2ec;
+  --outline-faint: #ebeef4;
+  --rule: #cfd6e3;
+  --on-surface: #0a1326;
+  --on-surface-variant: #3b465e;
+  --on-surface-faint: #5c6782;
+  --primary: #92650f;
+  --primary-hover: #7a540c;
+  --primary-container: #fbf1da;
+  --on-primary: #ffffff;
+  --btn-bg: #0f1b33;
+  --btn-fg: #ffffff;
+  --btn-hover: #1d2c4a;
+  --up: #0e7e3f;
+  --up-container: #e3f6ea;
+  --down: #d2193f;
+  --down-container: #fde8ec;
+  --warn: #b36205;
+  --on-warn: #ffffff;
+  --shadow-tint: rgba(15, 27, 51, 0.06);
+  --shadow-deep: rgba(15, 27, 51, 0.16);
+  --scrim: rgba(8, 13, 26, 0.4);
+}
+
+/* ---- FiveAlpha Night — deep navy, one gold. -------------------------------
+   The page is the darkest step and panels rise out of it in blue, never grey.
+   Gold fills the primary action: the one warm thing on a cool screen. */
+[data-theme='fivealpha-dark'] {
+  color-scheme: dark;
+  --canvas: #070b14;
+  --surface: #0c1220;
+  --surface-hover: #121a2c;
+  --surface-2: #141c2f;
+  --surface-3: #101829;
+  --raised: #222c47;
+  --outline: rgba(160, 176, 220, 0.14);
+  --outline-faint: rgba(160, 176, 220, 0.08);
+  --rule: rgba(160, 176, 220, 0.2);
+  --on-surface: #edf1fa;
+  --on-surface-variant: #aeb8d0;
+  --on-surface-faint: #8590ab;
+  --primary: #e9b949;
+  --primary-hover: #f3cb6b;
+  --primary-container: #18223a;
+  --on-primary: #1a1203;
+  --btn-bg: #e9b949;
+  --btn-fg: #1a1203;
+  --btn-hover: #f3cb6b;
+  --up: #3dd68c;
+  --up-container: #0e2a22;
+  --down: #ff6b81;
+  --down-container: #33131f;
+  --warn: #fb923c;
+  --on-warn: #1a0d03;
+  --shadow-tint: rgba(0, 0, 0, 0.45);
+  --shadow-deep: rgba(0, 0, 0, 0.7);
+  --scrim: rgba(2, 5, 12, 0.66);
+}
+
 /* ---- Clay — Claude-style (DESIGN.md). Cream canvas, coral, serif display. --
    The palette is DESIGN.md's own; the coral and the market colours are moved
    the least distance in lightness that clears 4.5:1 (the coral fill to
@@ -56,7 +128,6 @@
    line, the sorted column) never reads as a falling price.
    Its character beyond colour: a Garamond display at regular weight, and
    DESIGN.md's hierarchical radii (8 controls · 12 cards · 16 sheets). */
-:root,
 [data-theme='clay-light'] {
   color-scheme: light;
   --canvas: #faf9f5;
