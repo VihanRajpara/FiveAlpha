@@ -4859,9 +4859,10 @@ body {
 
 /* ---------- sign-in ---------- */
 
-/* The signed-out page: one card, centred, on ruled paper. Same ink, same
-   paper and same amber as the app it opens into, so the two do not read as
-   different products. */
+/* The signed-out page. On a wide screen it splits: the brand half on the left
+   (always the night palette), the form on the page's own ground on the right.
+   Narrower, it is one card, centred. Same ink and the same gold as the app it
+   opens into, so the two read as one product. */
 .login-page {
   position: relative;
   display: flex;
@@ -4873,20 +4874,164 @@ body {
   background: var(--canvas);
 }
 
-/* Fixed rather than absolute, so it adds nothing to the page's height and needs
-   no `overflow: hidden` to contain it — and `overflow: hidden` here is exactly
-   what would put the top of the card out of reach on a short screen. */
-.login-page::before {
-  /* Ledger paper: faint rules every 32px, fading out from behind the card. Fixed,
-  so it adds nothing to the page's height and never clips the card. */
-  content: '';
-  position: fixed;
-  inset: 0;
-  background-image: repeating-linear-gradient(to bottom,
-  transparent 0 31px, var(--outline-faint) 31px 32px);
-  -webkit-mask-image: radial-gradient(ellipse 70% 60% at 50% 45%, #000 20%, transparent 75%);
-  mask-image: radial-gradient(ellipse 70% 60% at 50% 45%, #000 20%, transparent 75%);
-  pointer-events: none;
+.login-art {
+  display: none;
+}
+
+@media (min-width: 960px) {
+  .login-page {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(420px, 0.85fr);
+    padding: 0;
+  }
+
+  .login-art {
+    --art-pad: clamp(40px, 5vw, 80px);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-10);
+    padding: var(--sp-12) var(--art-pad) 0;
+    overflow: hidden;
+    background: var(--canvas);
+    color: var(--on-surface);
+    border-right: 1px solid var(--outline);
+    isolation: isolate;
+  }
+
+  /* A faint instrument grid, fading toward the copy. */
+  .login-art::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background-image: linear-gradient(var(--outline-faint) 1px, transparent 1px),
+      linear-gradient(90deg, var(--outline-faint) 1px, transparent 1px);
+    background-size: 56px 56px;
+    -webkit-mask-image: linear-gradient(to top, #000 10%, transparent 70%);
+    mask-image: linear-gradient(to top, #000 10%, transparent 70%);
+  }
+
+  .login-art-logo {
+    width: 168px;
+    aspect-ratio: 4.444;
+    background: var(--on-surface);
+    -webkit-mask: url('/brand/lockup.webp') left center / contain no-repeat;
+    mask: url('/brand/lockup.webp') left center / contain no-repeat;
+  }
+
+  .login-art-copy {
+    margin-top: auto;
+  }
+
+  .login-art-title {
+    max-width: 13ch;
+    margin: 0;
+    font-family: var(--font-display);
+    font-stretch: 125%;
+    font-size: clamp(36px, 1.2rem + 2.4vw, 60px);
+    font-weight: 600;
+    line-height: 1.02;
+    letter-spacing: -0.03em;
+    text-wrap: balance;
+  }
+
+  .login-art-sub {
+    max-width: 44ch;
+    margin: var(--sp-5) 0 0;
+    font-size: var(--fs-lg);
+    line-height: 1.55;
+    color: var(--on-surface-variant);
+  }
+
+  .login-art-chart {
+    flex: none;
+    display: block;
+    width: calc(100% + 2 * var(--art-pad));
+    height: clamp(140px, 24vh, 240px);
+    margin: 0 calc(-1 * var(--art-pad));
+    overflow: visible;
+  }
+
+  .login-art-stop-a {
+    stop-color: var(--primary);
+    stop-opacity: 0.22;
+  }
+
+  .login-art-stop-b {
+    stop-color: var(--primary);
+    stop-opacity: 0;
+  }
+
+  .login-art-area {
+    fill: url(#login-art-fill);
+    animation: fade-in 1.2s var(--ease-out) 0.5s both;
+  }
+
+  .login-art-stop {
+    fill: none;
+    stroke: var(--on-surface-faint);
+    stroke-width: 1.25;
+    stroke-dasharray: 4 5;
+    vector-effect: non-scaling-stroke;
+    opacity: 0.7;
+  }
+
+  /* The one orchestrated moment in the product: the line draws itself once. */
+  .login-art-line {
+    fill: none;
+    stroke: var(--primary);
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    vector-effect: non-scaling-stroke;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: login-draw 1.6s var(--ease-in-out) 0.15s forwards;
+  }
+
+  .login-art-dot {
+    fill: var(--primary);
+    stroke: var(--canvas);
+    stroke-width: 3;
+    animation: fade-in var(--dur-slow) var(--ease-out) 1.1s both;
+  }
+
+  /* The form stands on the page itself rather than in a card. Scoped through
+     the page so it outranks the card rules further down. */
+  .login-page .login-card {
+    align-self: center;
+    justify-self: center;
+    width: min(360px, 100% - 2 * var(--gutter));
+    margin: 0;
+    padding: var(--sp-8) 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    text-align: left;
+  }
+
+  /* The art carries the lockup on this layout. */
+  .login-page .login-card .login-mark {
+    display: none;
+  }
+
+  .login-page .login-title {
+    font-size: var(--fs-3xl);
+    letter-spacing: -0.02em;
+  }
+}
+
+@keyframes login-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .login-art-line {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
 }
 
 .login-card {
@@ -4900,10 +5045,9 @@ body {
   width: min(400px, 100%);
   padding: var(--sp-8) var(--sp-7) var(--sp-6);
   border: 1px solid var(--outline);
-  border-top: 2px solid var(--rule);
-  border-radius: var(--r-lg);
+  border-radius: var(--r-xl);
   background: var(--surface);
-  box-shadow: var(--elev-2);
+  box-shadow: var(--elev-3);
   text-align: center;
   animation: login-in var(--dur-slow) var(--ease-out);
 }
@@ -4949,18 +5093,18 @@ body {
   gap: var(--sp-2);
   text-align: left;
   font-size: var(--fs-sm);
-  font-weight: 600;
+  font-weight: 500;
   letter-spacing: 0;
   color: var(--on-surface-variant);
 }
 
 .login-field input {
   width: 100%;
-  height: var(--ctl-lg);
-  padding: 0 var(--sp-3);
+  height: 48px;
+  padding: 0 var(--sp-4);
   border: 1px solid var(--outline);
   border-radius: var(--r-md);
-  background: var(--canvas);
+  background: var(--surface);
   color: var(--on-surface);
   font-family: inherit;
   /* Not 14: Safari on iOS zooms the page when a field under 16px takes focus. */
@@ -4986,12 +5130,14 @@ body {
 }
 
 .login-submit {
-  height: var(--ctl-lg);
+  height: 48px;
   margin-top: var(--sp-3);
   border: none;
   border-radius: var(--r-md);
   background: var(--btn-bg);
   color: var(--btn-fg);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14), 0 1px 2px var(--shadow-tint),
+    0 4px 12px -4px var(--shadow-deep);
   font-family: var(--font-sans);
   font-size: var(--fs-md);
   font-weight: 600;
@@ -6751,6 +6897,16 @@ a.screen-count {
 
   /* Pinned to the strip's visible width, not its scroll width: stretched across
      all six tiles, only the advancing end would ever be on screen. */
+  /* With the section tabs lifted into the floating bar, the watchlists view
+     leaves this row empty: no padding, and no rule under nothing. */
+  .subbar:has(> .viewnav:only-child) {
+    padding: 0;
+  }
+
+  .subbar:has(> .viewnav:only-child) + .screenbar > .screenbar-row:first-child {
+    border-top: 0;
+  }
+
   .breadth-bar {
     position: sticky;
     left: 0;

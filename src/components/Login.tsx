@@ -83,6 +83,41 @@ export function Login({ onSignedIn }: { onSignedIn: (user: User) => void }) {
 
   return (
     <div className="login-page">
+      {/* The brand half of a wide screen, always in the night palette — the
+          attribute re-scopes the theme tokens under it. Decoration and copy
+          only: the form on the right carries the page's heading. */}
+      <aside className="login-art" data-theme="fivealpha-dark" aria-hidden>
+        <div className="login-art-logo" />
+        <div className="login-art-copy">
+          <p className="login-art-title">Five thousand shares. The few worth acting on.</p>
+          <p className="login-art-sub">
+            Every company on the NSE and BSE, with prices, trend signals and your watchlists in one place.
+          </p>
+        </div>
+        <svg className="login-art-chart" viewBox="0 0 600 220" preserveAspectRatio="none">
+          <defs>
+            <linearGradient id="login-art-fill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" className="login-art-stop-a" />
+              <stop offset="1" className="login-art-stop-b" />
+            </linearGradient>
+          </defs>
+          <path
+            className="login-art-area"
+            d="M0 176 C40 170 62 182 96 166 S150 150 182 158 S236 128 270 136 S318 150 352 118 S410 104 440 112 S492 70 526 78 S578 52 600 44 L600 220 L0 220 Z"
+          />
+          <path
+            className="login-art-stop"
+            d="M0 196 H96 V184 H182 V172 H352 V146 H440 V128 H526 V100 H600"
+          />
+          <path
+            className="login-art-line"
+            pathLength={1}
+            d="M0 176 C40 170 62 182 96 166 S150 150 182 158 S236 128 270 136 S318 150 352 118 S410 104 440 112 S492 70 526 78 S578 52 600 44"
+          />
+          <circle className="login-art-dot" cx="352" cy="118" r="5" />
+        </svg>
+      </aside>
+
       <form ref={cardRef} className="login-card" onSubmit={submit} noValidate>
         <div className="brand-splash login-mark" aria-hidden />
 
