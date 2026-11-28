@@ -6483,6 +6483,10 @@ a.screen-count {
     height: 44px;
   }
 
+  .search input {
+    height: var(--ctl-lg);
+  }
+
   /* The whole row, not only its button: growing one of three neighbours for a
      thumb and leaving the other two is what made this row look unfinished. */
   .screenbar-row {

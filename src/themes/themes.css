@@ -50,8 +50,10 @@
 /* ---- Clay — Claude-style (DESIGN.md). Cream canvas, coral, serif display. --
    The palette is DESIGN.md's own; the coral and the market colours are moved
    the least distance in lightness that clears 4.5:1 (the coral fill to
-   #bb5a3a for white button text, the coral ink to #9e4d31). Selection is the
-   cream-strong band, not a coral tint, so it never reads as a falling price.
+   #bb5a3a for white button text, the coral ink to #9e4d31). The market's red
+   leans crimson rather than DESIGN.md's brick, and selection is the
+   cream-strong band rather than a coral tint, so the accent (the chart's stop
+   line, the sorted column) never reads as a falling price.
    Its character beyond colour: a Garamond display at regular weight, and
    DESIGN.md's hierarchical radii (8 controls · 12 cards · 16 sheets). */
 :root,
@@ -78,8 +80,8 @@
   --btn-hover: #a9583e;
   --up: #347643;
   --up-container: #e6f0e3;
-  --down: #bc3a3a;
-  --down-container: #f6e5e2;
+  --down: #c22f51;
+  --down-container: #f8e4e7;
   --warn: #8f6b0f;
   --on-warn: #ffffff;
   --shadow-tint: rgba(20, 20, 19, 0.06);
@@ -111,8 +113,8 @@
   --btn-hover: #d6876d;
   --up: #5db872;
   --up-container: #1d2a20;
-  --down: #d36f6f;
-  --down-container: #342120;
+  --down: #e0738a;
+  --down-container: #36202a;
   --warn: #d4a017;
   --on-warn: #141413;
   --shadow-tint: rgba(0, 0, 0, 0.35);
