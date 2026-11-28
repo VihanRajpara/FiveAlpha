@@ -9,11 +9,11 @@
   <title>FiveAlpha — NSE Listed Shares</title>
   <meta name="description"
     content="Every share listed on the NSE cash market, with live prices, F&amp;O eligibility and market-cap classification." />
-  <!-- Auto's two grounds (Geist Light, Geist Dark) until a theme is chosen; after
+  <!-- Auto's two grounds (Clay, Clay Dark) until a theme is chosen; after
        that the pre-paint script below, and src/lib/theme.ts, write the active
        theme's canvas into both. -->
-  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#fafafa" />
-  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000" />
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#faf9f5" />
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#181715" />
 
   <!-- The mark is artwork, not paths, so there is no SVG favicon to prefer;
        the .ico carries its own bitmap at every size down to 16. -->
@@ -43,7 +43,7 @@
         forest: 'catppuccin-mocha', dusk: 'catppuccin-mocha'
       }[pref] || pref;
       var id = pref === 'auto'
-        ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'geist-dark' : 'geist-light')
+        ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'clay-dark' : 'clay-light')
         : pref;
       root.setAttribute('data-theme', id);
       if (accent && accent.theme === id && accent.tokens) {

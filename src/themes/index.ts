@@ -23,11 +23,13 @@ export interface Theme {
 }
 
 export const THEMES: readonly Theme[] = [
+  { id: 'clay-light', name: 'Clay', scheme: 'light', note: 'Claude-style · coral' },
   { id: 'geist-light', name: 'Geist Light', scheme: 'light', note: 'Vercel · monochrome' },
   { id: 'primer-light', name: 'Primer Light', scheme: 'light', note: 'GitHub · cool neutral' },
   { id: 'chart-light', name: 'Charting Light', scheme: 'light', note: 'TradingView-style' },
   { id: 'rose-pine-dawn', name: 'Rosé Pine Dawn', scheme: 'light', note: 'Warm parchment · iris' },
   { id: 'catppuccin-latte', name: 'Catppuccin Latte', scheme: 'light', note: 'Soft pastel · mauve' },
+  { id: 'clay-dark', name: 'Clay Dark', scheme: 'dark', note: 'Claude-style · charcoal' },
   { id: 'geist-dark', name: 'Geist Dark', scheme: 'dark', note: 'Vercel · pure black' },
   { id: 'indigo', name: 'Indigo', scheme: 'dark', note: 'Linear-style' },
   { id: 'chart-dark', name: 'Charting Dark', scheme: 'dark', note: 'TradingView-style' },
@@ -39,7 +41,7 @@ export const THEMES: readonly Theme[] = [
 ];
 
 /** What Auto resolves to for each device setting. */
-export const AUTO = { light: 'geist-light', dark: 'geist-dark' } as const;
+export const AUTO = { light: 'clay-light', dark: 'clay-dark' } as const;
 
 /**
  * Ids that no longer exist, mapped to their nearest successor so a saved choice

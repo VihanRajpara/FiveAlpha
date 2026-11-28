@@ -5,16 +5,19 @@
    acting on, so the figures are the product and everything else gets out of
    their way.
 
-   - Colour is a theme: thirteen of them in src/themes/themes.css, each built
-     from a published palette (Geist, Primer, Catppuccin, Rosé Pine, Tokyo
-     Night, Nord, and TradingView-, Linear- and Bloomberg-style homages), chosen
+   - Colour is a theme: fifteen of them in src/themes/themes.css, each built
+     from a published palette (Clay from DESIGN.md — the default —, Geist,
+     Primer, Catppuccin, Rosé Pine, Tokyo Night, Nord, and TradingView-,
+     Linear- and Bloomberg-style homages), chosen
      from the palette button in the header. This file only ever names roles
      (--canvas, --on-surface, --primary…), never a colour.
    - Structure: hairline rules and a few surfaces, not stacks of cards.
    - Accent: on under 5% of the pixels — focus, selection, the sorted column,
      the star. Every theme keeps it clear of the market's green and red.
-   - Type: IBM Plex Sans throughout. Its default figures are tabular, so columns
-     of numbers line up on the digit without a monospaced face.
+   - Type: IBM Plex Sans for everything read at a glance. Its default figures
+     are tabular, so columns of numbers line up on the digit without a
+     monospaced face. Headlines and the big figures take --font-display, which
+     a theme may set to a serif (Clay does).
    ========================================================================== */
 
 /* Self-hosted, subset to Latin + ₹ + the arrows/minus the tables print, and
@@ -38,6 +41,23 @@
   ascent-override: 100%;
   descent-override: 27%;
   line-gap-override: 0%;
+}
+
+/* The display face for the Clay theme (DESIGN.md's Copernicus, by its own
+   open-source substitute). Never preloaded: only a theme that names it fetches
+   it, and Georgia holds the line until it lands. Google's Latin subset — glyphs
+   outside it (₹) fall through the stack. */
+@font-face {
+  font-family: 'Cormorant Garamond';
+  src: url('/fonts/cormorant-garamond.woff2') format('woff2');
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+  /* A Garamond's x-height is a fifth under Plex's; this brings a serif
+     headline up to the size its token promises beside the sans. */
+  size-adjust: 110%;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308,
+    U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
 
@@ -83,6 +103,10 @@
      every theme's references (Geist, Linear, Primer, TradingView) are sans
      throughout, and a serif read as editorial rather than as an instrument. */
   --font-display: var(--font-sans);
+  /* A theme may swap the display face (Clay sets a serif); its weight travels
+     with it, since a serif headline at 600 reads as shouting. */
+  --fw-display: 600;
+  --font-serif: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
   --font-sans: 'IBM Plex Sans', 'Plex Fallback', -apple-system, 'Segoe UI', Arial, sans-serif;
   /* Figures. Plex's default digits are tabular, so this is the body face —
      kept as its own token so every "this is a number" site still says so. */
@@ -597,7 +621,7 @@ body {
   margin: 0;
   font-family: var(--font-display);
   font-size: var(--fs-xl);
-  font-weight: 600;
+  font-weight: var(--fw-display);
   letter-spacing: -0.01em;
 }
 
@@ -1390,7 +1414,7 @@ body {
   margin-top: 2px;
   font-family: var(--font-display);
   font-size: var(--fs-2xl);
-  font-weight: 600;
+  font-weight: var(--fw-display);
   letter-spacing: -0.01em;
   line-height: 1.1;
   font-variant-numeric: tabular-nums lining-nums;
@@ -1485,7 +1509,7 @@ body {
   margin: 0;
   font-family: var(--font-display);
   font-size: var(--fs-2xl);
-  font-weight: 600;
+  font-weight: var(--fw-display);
   letter-spacing: -0.01em;
 }
 
@@ -1603,7 +1627,7 @@ body {
 }
 
 .lcard-name {
-  font-family: var(--font-display);
+  font-family: var(--font-sans);
   font-size: var(--fs-lg);
   font-weight: 600;
   overflow: hidden;
@@ -1628,7 +1652,7 @@ body {
 .lcard-move {
   font-family: var(--font-display);
   font-size: var(--fs-2xl);
-  font-weight: 600;
+  font-weight: var(--fw-display);
   letter-spacing: -0.01em;
   line-height: 1.1;
   font-variant-numeric: tabular-nums lining-nums;
@@ -3321,7 +3345,7 @@ body {
   margin: 0 0 2px;
   font-family: var(--font-display);
   font-size: var(--fs-2xl);
-  font-weight: 600;
+  font-weight: var(--fw-display);
   letter-spacing: -0.01em;
   line-height: 1.15;
 }
@@ -3671,7 +3695,7 @@ body {
 .drawer-price .ltp {
   font-family: var(--font-display);
   font-size: clamp(32px, 8cqi, 44px);
-  font-weight: 600;
+  font-weight: var(--fw-display);
   letter-spacing: -0.015em;
   line-height: 1;
   font-variant-numeric: tabular-nums lining-nums;
@@ -4051,7 +4075,7 @@ body {
   margin: 0;
   font-family: var(--font-display);
   font-size: var(--fs-xl);
-  font-weight: 700;
+  font-weight: calc(var(--fw-display) + 100);
   letter-spacing: -0.01em;
   line-height: 1.15;
 }
@@ -4076,9 +4100,9 @@ body {
 .chart-full-px > .num {
   font-family: var(--font-display);
   font-size: var(--fs-xl);
-  font-weight: 600;
+  font-weight: var(--fw-display);
   letter-spacing: -0.01em;
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: tabular-nums lining-nums;
 }
 
 /* The plot gets a surface and an edge, so it reads as an instrument sitting on
@@ -4573,7 +4597,7 @@ body {
 
 .company-head h3 {
   margin: 0;
-  font-family: var(--font-display);
+  font-family: var(--font-sans);
   font-size: var(--fs-md);
   font-weight: 700;
   letter-spacing: -0.01em;
@@ -4651,7 +4675,7 @@ body {
   flex-wrap: wrap;
   padding: var(--sp-3) var(--sp-4);
   cursor: pointer;
-  font-family: var(--font-display);
+  font-family: var(--font-sans);
   font-size: var(--fs-md);
   font-weight: 600;
   letter-spacing: -0.01em;
@@ -4768,7 +4792,7 @@ body {
   font-family: var(--font-display);
   color: var(--on-surface);
   font-size: var(--fs-xl);
-  font-weight: 600;
+  font-weight: var(--fw-display);
 }
 
 .center-msg code {
@@ -4852,7 +4876,7 @@ body {
   margin: 0;
   font-family: var(--font-display);
   font-size: var(--fs-2xl);
-  font-weight: 600;
+  font-weight: var(--fw-display);
   letter-spacing: -0.01em;
   color: var(--on-surface);
 }
@@ -5840,8 +5864,9 @@ a.screen-count {
 .sig-banner-price {
   font-family: var(--font-display);
   font-size: var(--fs-xl);
-  font-weight: 700;
+  font-weight: calc(var(--fw-display) + 100);
   letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums lining-nums;
 }
 
 .sig-banner-when {
@@ -5995,6 +6020,8 @@ a.screen-count {
 .viewnav.segmented button[data-active='true'],
 .viewnav.segmented[data-pill] button[data-active='true']:hover {
   background: transparent;
+  /* The segmented key's ring belongs to pickers; a tab only gets the rule. */
+  box-shadow: none;
   color: var(--on-surface);
 }
 
@@ -6723,7 +6750,7 @@ a.screen-count {
   border-bottom: 1px solid var(--rule);
   font-family: var(--font-display);
   font-size: clamp(64px, 12vw, 112px);
-  font-weight: 600;
+  font-weight: var(--fw-display);
   line-height: 1;
   letter-spacing: -0.02em;
   color: var(--on-surface);
@@ -6734,7 +6761,7 @@ a.screen-count {
   margin: var(--sp-6) 0 var(--sp-2);
   font-family: var(--font-display);
   font-size: var(--fs-2xl);
-  font-weight: 600;
+  font-weight: var(--fw-display);
   line-height: 1.2;
 }
 
@@ -6818,7 +6845,7 @@ a.screen-count {
 .table-empty strong {
   font-family: var(--font-display);
   font-size: var(--fs-xl);
-  font-weight: 600;
+  font-weight: var(--fw-display);
   color: var(--on-surface);
   overflow-wrap: anywhere;
 }
@@ -6904,7 +6931,7 @@ a.screen-count {
   margin: 0;
   font-family: var(--font-display);
   font-size: var(--fs-xl);
-  font-weight: 600;
+  font-weight: var(--fw-display);
   line-height: 1.2;
 }
 

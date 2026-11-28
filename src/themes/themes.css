@@ -13,6 +13,7 @@
      Charting ......... TradingView's lightweight-charts defaults + its UI greys
      Indigo ........... Linear's app palette (near-black, #5e6ad2 / #7170ff)
      Terminal Amber ... the Bloomberg Terminal's black and amber
+     Clay ............. DESIGN.md (Claude-style: cream, coral, serif display)
    Where a source colour fails WCAG AA as text on its own grounds (Catppuccin
    Latte's green, Nord's red, Rosé Pine's muted greys…) it is moved the least
    distance in lightness that clears 4.5:1, keeping its hue. Every other value
@@ -37,6 +38,7 @@
      --up / --down / --warn (+ containers, --on-warn)  success, error, warning
      --shadow-tint / --shadow-deep / --scrim           elevation, overlays
      --r-sm / --r-md / --r-lg / --r-xl                 corner radii (optional)
+     --font-display / --fw-display                     headline face (optional)
 
    Adding a theme: copy a block, change it, add its entry to src/themes/index.ts,
    and run `npm run check:contrast`, which measures every text/ground pair in
@@ -45,8 +47,93 @@
    The first block doubles as the fallback for an unknown or missing id.
    ========================================================================== */
 
-/* ---- Geist Light — Vercel. Monochrome, black buttons, blue accent. ------- */
+/* ---- Clay — Claude-style (DESIGN.md). Cream canvas, coral, serif display. --
+   The palette is DESIGN.md's own; the coral and the market colours are moved
+   the least distance in lightness that clears 4.5:1 (the coral fill to
+   #bb5a3a for white button text, the coral ink to #9e4d31). Selection is the
+   cream-strong band, not a coral tint, so it never reads as a falling price.
+   Its character beyond colour: a Garamond display at regular weight, and
+   DESIGN.md's hierarchical radii (8 controls · 12 cards · 16 sheets). */
 :root,
+[data-theme='clay-light'] {
+  color-scheme: light;
+  --canvas: #faf9f5;
+  --surface: #faf9f5;
+  --surface-hover: #f5f0e8;
+  --surface-2: #efe9de;
+  --surface-3: #faf9f5;
+  --raised: #faf9f5;
+  --outline: #e6dfd8;
+  --outline-faint: #ebe6df;
+  --rule: rgba(20, 20, 19, 0.16);
+  --on-surface: #141413;
+  --on-surface-variant: #3d3d3a;
+  --on-surface-faint: #66645f;
+  --primary: #9e4d31;
+  --primary-hover: #a9583e;
+  --primary-container: #e8e0d2;
+  --on-primary: #ffffff;
+  --btn-bg: #bb5a3a;
+  --btn-fg: #ffffff;
+  --btn-hover: #a9583e;
+  --up: #347643;
+  --up-container: #e6f0e3;
+  --down: #bc3a3a;
+  --down-container: #f6e5e2;
+  --warn: #8f6b0f;
+  --on-warn: #ffffff;
+  --shadow-tint: rgba(20, 20, 19, 0.06);
+  --shadow-deep: rgba(20, 20, 19, 0.14);
+  --scrim: rgba(20, 20, 19, 0.32);
+}
+
+/* ---- Clay Dark — DESIGN.md's dark product surfaces as the whole page. ---- */
+[data-theme='clay-dark'] {
+  color-scheme: dark;
+  --canvas: #181715;
+  --surface: #181715;
+  --surface-hover: #1f1e1b;
+  --surface-2: #252320;
+  --surface-3: #1f1e1b;
+  --raised: #34322e;
+  --outline: rgba(250, 249, 245, 0.12);
+  --outline-faint: rgba(250, 249, 245, 0.07);
+  --rule: rgba(250, 249, 245, 0.18);
+  --on-surface: #faf9f5;
+  --on-surface-variant: #cfcbc2;
+  --on-surface-faint: #a09d96;
+  --primary: #cf7f65;
+  --primary-hover: #d99178;
+  --primary-container: #322c27;
+  --on-primary: #141413;
+  --btn-bg: #cc785c;
+  --btn-fg: #141413;
+  --btn-hover: #d6876d;
+  --up: #5db872;
+  --up-container: #1d2a20;
+  --down: #d36f6f;
+  --down-container: #342120;
+  --warn: #d4a017;
+  --on-warn: #141413;
+  --shadow-tint: rgba(0, 0, 0, 0.35);
+  --shadow-deep: rgba(0, 0, 0, 0.6);
+  --scrim: rgba(0, 0, 0, 0.55);
+}
+
+/* Clay's character, in its own block: the colour block above is also `:root`,
+   which matches under every theme, so anything a theme does not restate would
+   leak from it. A prefix selector so check:contrast reads this as no theme. */
+[data-theme^='clay'] {
+  --r-xs: 4px;
+  --r-sm: 6px;
+  --r-md: 8px;
+  --r-lg: 12px;
+  --r-xl: 16px;
+  --font-display: var(--font-serif);
+  --fw-display: 500;
+}
+
+/* ---- Geist Light — Vercel. Monochrome, black buttons, blue accent. ------- */
 [data-theme='geist-light'] {
   color-scheme: light;
   --canvas: #fafafa;
