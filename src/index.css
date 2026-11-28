@@ -2711,7 +2711,7 @@ body {
 .tr.row-stack {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--sp-1);
   padding: var(--sp-3) var(--gutter);
 }
 
@@ -2720,9 +2720,9 @@ body {
 .stack-foot {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-2);
+  gap: var(--sp-3);
   min-width: 0;
-  margin-top: var(--sp-2);
+  margin-top: var(--sp-3);
 }
 
 /* Identity on the left, its number on the right. */
@@ -2840,7 +2840,7 @@ body {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 0;
+  gap: 2px;
   min-width: 0;
   color: var(--on-surface-faint);
   font-size: var(--fs-micro);
@@ -5454,7 +5454,7 @@ body {
     position: relative;
     height: auto;
     min-height: 64px;
-    padding: var(--sp-3) var(--sp-4);
+    padding: var(--sp-4);
     background: none;
     border: 0;
     border-radius: 0;
