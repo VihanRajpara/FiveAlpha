@@ -168,6 +168,7 @@ pg_cron + pg_net. Times are UTC; NSE trades 03:45–10:00 UTC (09:15–15:30 IST
 | `nse-sync-fundamentals` | `7 * * * *` | Market cap and ROCE from Upstox, a slice an hour |
 | `nse-sync-screen` | `*/5 3-10 * * 1-5` | The Chartink screen's matches |
 | `nse-notify-signals` | `*/5 3-10 * * 1-5` | Push alerts |
+| `cron-log-purge` | `15 0 * * *` | Keeps a week of the cron run log (0021) |
 
 Nothing ingests prices or history.
 
@@ -221,7 +222,7 @@ src/
 worker/
   index.ts                   Cloudflare Worker: serves ./dist + proxies /api/*
 supabase/
-  migrations/                tables, RLS, cron; 0018/0019 move to Upstox; 0020 stores gap readings
+  migrations/                tables, RLS, cron; 0018/0019 move to Upstox; 0020 stores gap readings; 0021 purges the cron log
   functions/
     sync-securities          the list, from the Upstox instrument master
     upstox-quotes            prices for the keys the page sends
