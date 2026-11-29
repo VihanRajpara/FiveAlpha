@@ -383,12 +383,15 @@ export default function App({
    * so it goes through a view transition: the outgoing page fades as the new
    * one settles into place (`::view-transition-*(page)` in index.css). Where
    * the API is missing, or motion is reduced, it is a plain state change.
+   * Phones too, as iOS's tab bar does: there the page is the whole scrolling
+   * list (thousands of px), and snapshotting it froze the tap for a beat
+   * before the fade, which painted over the floating tab bar.
    * `flushSync` because the browser snapshots the new page when the callback
    * returns, and React would otherwise not have rendered it yet.
    */
   const switchView = (next: typeof view) => {
     if (next === view) return;
-    if (!document.startViewTransition || reducedMotion()) {
+    if (!document.startViewTransition || reducedMotion() || matchMedia('(max-width: 700px)').matches) {
       setView(next);
       return;
     }
