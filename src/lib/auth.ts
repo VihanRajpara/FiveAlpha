@@ -1,3 +1,4 @@
+import { describeError } from './format';
 import { supabase } from './supabaseClient';
 import { saveSession, clearSession, sessionIsStale, type User } from './session';
 import { forgetDevice, registerDevice } from './push';
@@ -48,7 +49,10 @@ export async function login(username: string, pin: string): Promise<User | strin
     // Not a wrong PIN — that is a null result, not an error. This is the
     // network, or a project without the migration.
     console.warn('sign-in failed', error);
-    return 'Could not reach the sign-in service. Check the connection, and that 0007_users.sql has been run.';
+    // PGRST202: no such function, i.e. the migration has not been run.
+    return error.code === 'PGRST202'
+      ? 'Sign-in is not set up on the server yet: run 0007_users.sql.'
+      : `Couldn’t reach the sign-in service. ${describeError(error)}`;
   }
 
   // The stored spelling of the username, or null. Taken from the database

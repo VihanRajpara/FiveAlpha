@@ -137,7 +137,9 @@ export function SelectMenu({ id, value, options, onChange, ariaLabel, minMenuWid
   function onMenuKeyDown(e: React.KeyboardEvent) {
     switch (e.key) {
       case 'Escape':
+        // Only this menu: a sheet it sits in hears Escape too, and would shut.
         e.preventDefault();
+        e.stopPropagation();
         close();
         break;
       case 'ArrowDown':

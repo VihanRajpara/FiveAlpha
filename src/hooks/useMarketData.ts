@@ -1,3 +1,4 @@
+import { describeError } from '../lib/format';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { classify } from '../lib/classification';
 import { isMarketOpen } from '../lib/format';
@@ -38,6 +39,10 @@ export interface MarketData {
    */
   quotesLoaded: boolean;
   error: string | null;
+  /** Why the index list did not load, when it did not. The shares are unaffected. */
+  indexError: string | null;
+  /** Read both lists again, after a failure. */
+  retry: () => void;
   /** The newest print time among the prices: how fresh they are, not when they were asked for. */
   dataAsOf: Date | null;
   /** The person's choice: stream Upstox prices (true) or the minute read only. */
@@ -55,6 +60,9 @@ export function useMarketData(): MarketData {
   const [loading, setLoading] = useState(true);
   const [quotesLoaded, setQuotesLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [indexError, setIndexError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const retry = useCallback(() => setAttempt((n) => n + 1), []);
   const [livePrices, setLivePricesState] = useState(() => {
     try {
       return localStorage.getItem(LIVE_PREF_KEY) !== 'off';
@@ -74,34 +82,37 @@ export function useMarketData(): MarketData {
 
   useEffect(() => {
     let cancelled = false;
+    if (attempt > 0) {
+      setLoading(true);
+      setError(null);
+      setIndexError(null);
+    }
     // Together, so the instrument keys are settled once and one price read
-    // covers both. An index read that fails costs only that section.
-    Promise.all([
-      loadMarket(),
-      loadIndices().catch((err) => {
-        console.warn('Index list unavailable', err);
-        return [];
-      }),
-    ]).then(
-      ([{ securities: list, metrics }, indexList]) => {
-        if (cancelled) return;
+    // covers both; settled apart, so either list failing costs only its own
+    // section and says why.
+    void Promise.allSettled([loadMarket(), loadIndices()]).then(([market, index]) => {
+      if (cancelled) return;
+      if (index.status === 'fulfilled') setIndices(index.value);
+      else {
+        console.warn('Index list unavailable', index.reason);
+        setIndexError(describeError(index.reason));
+      }
+      if (market.status === 'fulfilled') {
+        const { securities: list, metrics } = market.value;
         const held = new Map(metrics.map((q) => [q.symbol, q]));
-        setIndices(indexList);
         setSecurities(list);
         setQuotes(held);
         setClassification(classify(list, held));
-        setLoading(false);
-      },
-      (err) => {
-        if (cancelled) return;
-        setError(err instanceof Error ? err.message : String(err));
-        setLoading(false);
-      },
-    );
+      } else {
+        console.warn('Equity list unavailable', market.reason);
+        setError(describeError(market.reason));
+      }
+      setLoading(false);
+    });
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [attempt]);
 
   /** Instrument key ↔ symbol. NSE keys first, so the socket's cap trims BSE-only rows, which trade least. */
   const { keys, symbolOf } = useMemo(() => {
@@ -283,6 +294,8 @@ export function useMarketData(): MarketData {
     loading,
     quotesLoaded,
     error,
+    indexError,
+    retry,
     dataAsOf,
     livePrices,
     setLivePrices,

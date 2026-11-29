@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import { CAP_LABEL } from '../lib/classification';
-import { formatDate, formatPercent, formatPrice, formatVolume } from '../lib/format';
+import { describeError, formatDate, formatPercent, formatPrice, formatVolume } from '../lib/format';
 import type { Classification, Quote, Security } from '../types';
 import { useSignal } from '../hooks/useSignal';
 import { useFocusTrap } from '../hooks/useFocusTrap';
@@ -294,6 +294,8 @@ export function StockDetail({ security, quote, cls, onClose, docked = false }: P
   useEffect(() => setFull(false), [security.symbol]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  /** Bumped by "Try again": both chart reads run again (a failure is never cached). */
+  const [chartAttempt, setChartAttempt] = useState(0);
   /** The intraday series, beside the daily one: the day's figures stay daily. */
   const [intraday, setIntraday] = useState<{ id: string; data: ChartData | null; error: string | null } | null>(
     null,
@@ -411,7 +413,7 @@ export function StockDetail({ security, quote, cls, onClose, docked = false }: P
         if (!cancelled) setSeries(data);
       })
       .catch((err: unknown) => {
-        if (!cancelled) setError(err instanceof Error ? err.message : String(err));
+        if (!cancelled) setError(describeError(err));
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -420,7 +422,7 @@ export function StockDetail({ security, quote, cls, onClose, docked = false }: P
     return () => {
       cancelled = true;
     };
-  }, [security.ticker]);
+  }, [security.ticker, chartAttempt]);
 
   useEffect(() => {
     if (size === '1d') return;
@@ -430,12 +432,12 @@ export function StockDetail({ security, quote, cls, onClose, docked = false }: P
     fetchChartSeries(security.ticker, size)
       .then((data) => !cancelled && setIntraday({ id, data, error: null }))
       .catch((err: unknown) => {
-        if (!cancelled) setIntraday({ id, data: null, error: err instanceof Error ? err.message : String(err) });
+        if (!cancelled) setIntraday({ id, data: null, error: describeError(err) });
       });
     return () => {
       cancelled = true;
     };
-  }, [security.ticker, size]);
+  }, [security.ticker, size, chartAttempt]);
 
   // What the chart draws: the daily series, or the intraday one once it is in.
   const live = size === '1d' ? null : intraday?.id === `${security.ticker}@${size}` ? intraday : null;
@@ -613,7 +615,11 @@ export function StockDetail({ security, quote, cls, onClose, docked = false }: P
             </div>
           ) : chartError ? (
             <div className="center-msg" style={{ padding: '48px 12px' }}>
-              Couldn’t load history — {chartError}
+              <strong>Couldn’t load the price history</strong>
+              <span>{chartError}</span>
+              <button type="button" className="btn" onClick={() => setChartAttempt((n) => n + 1)}>
+                Try again
+              </button>
             </div>
           ) : (
             shown && (

@@ -336,6 +336,8 @@ export default function App({
     loading,
     quotesLoaded,
     error,
+    indexError,
+    retry,
     dataAsOf,
     livePrices,
     setLivePrices,
@@ -1058,6 +1060,9 @@ export default function App({
           lookup={(symbol) => bySymbol.get(symbol)}
           onOpen={setSelected}
           push={push}
+          onEnablePush={() => {
+            if (user) void registerDevice(user.username, { prompt: true }).then(setPush);
+          }}
         />
 
         <ThemePicker />
@@ -1209,7 +1214,8 @@ export default function App({
       {/* Breadth across whatever the current filter selects — the closest thing
           this dataset has to a market summary. The report page states its own,
           per list, and has no table for these to filter. */}
-      {!reportView && (
+      {/* Not over a list that failed to load: a row of zeros is not a reading. */}
+      {!reportView && !(indexView && indexError && indices.length === 0) && (
       <section className="summary" aria-label="Market breadth">
         {BREADTH_TILES.map((tile, i) => {
           const value = tiles[tile.key];
@@ -1284,6 +1290,8 @@ export default function App({
           search={search}
           scope={indexScope}
           tileFiltered={indexTile !== null}
+          error={indexError}
+          onRetry={retry}
           selectedKey={selectedRow?.symbol}
           onSelect={(key) => setSelected(bySymbol.get(key) ?? null)}
         />
@@ -1298,7 +1306,7 @@ export default function App({
             <div className="center-msg" style={{ flex: 1 }}>
               <strong>Couldn’t load the equity list</strong>
               <span>{error}</span>
-              {/* The most common cause by far is a migration not yet run. */}
+              {/* A migration not yet run is the one cause a retry cannot fix. */}
               {missingTable ? (
                 <span>
                   The list view doesn’t exist yet. Run{' '}
@@ -1306,10 +1314,9 @@ export default function App({
                   Editor, then the <code>sync-securities</code> function once.
                 </span>
               ) : (
-                <span>
-                  Check <code>VITE_SUPABASE_URL</code> and <code>VITE_SUPABASE_PUBLISHABLE_KEY</code>{' '}
-                  in <code>.env</code>.
-                </span>
+                <button type="button" className="btn" onClick={retry}>
+                  Try again
+                </button>
               )}
             </div>
           ) : (

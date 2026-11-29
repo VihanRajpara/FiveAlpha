@@ -176,3 +176,22 @@ export function createGate(limit: number): <T>(task: () => Promise<T>) => Promis
     }
   };
 }
+
+/**
+ * A failed request, in words a person can act on. The browser's own wording
+ * for a dropped connection ("Failed to fetch", "Load failed") says nothing to
+ * anyone, so it becomes advice; any other cause is shown as it came, since it
+ * is the one clue there is. The raw error still goes to the console.
+ */
+export function describeError(err: unknown): string {
+  const raw =
+    err instanceof Error
+      ? err.message
+      : err && typeof err === 'object' && 'message' in err
+        ? String((err as { message: unknown }).message)
+        : String(err);
+  if (/failed to fetch|networkerror|load failed|network request failed|timed? ?out|aborted/i.test(raw)) {
+    return 'No connection to the server. Check your internet, then try again.';
+  }
+  return raw;
+}

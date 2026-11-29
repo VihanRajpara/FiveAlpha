@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { FactsSkeleton } from './Skeleton';
 import { fetchCompany, type CompanyDetail } from '../lib/company';
 import type { Security } from '../types';
+import { describeError } from '../lib/format';
 
 /**
  * The screener.in half of the drawer: ratio strip, pros and cons, and the six
@@ -84,7 +85,7 @@ export function CompanyFundamentals({ security }: { security: Security }) {
       })
       .catch((err: unknown) => {
         if (ac.signal.aborted) return;
-        setError(err instanceof Error ? err.message : String(err));
+        setError(describeError(err));
         setLoading(false);
       });
 
@@ -106,7 +107,7 @@ export function CompanyFundamentals({ security }: { security: Security }) {
   if (error) {
     return (
       <div className="center-msg" style={{ padding: '28px 12px' }}>
-        Couldn’t read screener.in — {error}
+        Couldn’t read the fundamentals from screener.in. {error}
       </div>
     );
   }

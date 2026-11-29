@@ -7,6 +7,7 @@ import { describePush, type PushResult } from '../lib/push';
 import type { SecurityWithQuote } from '../types';
 import { Icon } from './Icon';
 import { displaySymbol } from '../lib/market';
+import { describeError } from '../lib/format';
 
 /**
  * The notifications this account has been sent, and how many are new.
@@ -176,9 +177,11 @@ interface Props {
    * nowhere is how "no token in the database" becomes an hour of guessing.
    */
   push?: PushResult | null;
+  /** Ask for notification permission: a tap is what lets the browser prompt. */
+  onEnablePush?: () => void;
 }
 
-export function Alerts({ signedIn, lookup, onOpen, push }: Props) {
+export function Alerts({ signedIn, lookup, onOpen, push, onEnablePush }: Props) {
   const [open, setOpen] = useState(false);
   const [alerts, setAlerts] = useState<Alert[]>([]);
   const [loading, setLoading] = useState(false);
@@ -201,7 +204,7 @@ export function Alerts({ signedIn, lookup, onOpen, push }: Props) {
       .limit(LIMIT);
 
     if (err) {
-      setError(err.message);
+      setError(describeError(err));
       setLoading(false);
       return;
     }
@@ -283,7 +286,9 @@ export function Alerts({ signedIn, lookup, onOpen, push }: Props) {
         data-open={open}
         title={
           push && !push.ok
-            ? `Alerts — this device is not registered. ${describePush(push)}`
+            ? push.reason === 'unasked'
+              ? `Alerts — notifications are off on this device. ${describePush(push)}`
+              : `Alerts — this device is not registered. ${describePush(push)}`
             : unread > 0
               ? `${unread} new alert${unread === 1 ? '' : 's'}`
               : 'Alerts'
@@ -326,7 +331,18 @@ export function Alerts({ signedIn, lookup, onOpen, push }: Props) {
             )}
           </div>
 
-          {push && !push.ok && (
+          {push && !push.ok && push.reason === 'unasked' && (
+            <div className="alerts-ask">
+              <p>
+                <strong>Notifications are off on this device.</strong> {describePush(push)}
+              </p>
+              <button type="button" className="btn" onClick={onEnablePush}>
+                Turn on notifications
+              </button>
+            </div>
+          )}
+
+          {push && !push.ok && push.reason !== 'unasked' && (
             <p className="alerts-warn">
               <strong>Not registered on this device.</strong> {describePush(push)}
               {/* The exact cause, not just the category. `failed` covers a
@@ -339,7 +355,7 @@ export function Alerts({ signedIn, lookup, onOpen, push }: Props) {
             </p>
           )}
 
-          {error && <p className="alerts-empty">Could not read alerts — {error}</p>}
+          {error && <p className="alerts-empty">Couldn’t read alerts. {error}</p>}
 
           {!error && visible.length === 0 && loading && <LinesSkeleton label="Reading alerts" />}
 

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { supabase } from '../lib/supabaseClient';
+import { describeError } from '../lib/format';
 
 /**
  * The screen's matches, read from `public.screen_matches`.
@@ -104,7 +105,7 @@ export function useScreenMatches(): ScreenMatches {
       // The list already on screen is five minutes old at worst and is better
       // than an empty table, so a failed poll reports itself and changes
       // nothing else.
-      setError(err.message);
+      setError(describeError(err));
       setLoading(false);
       return;
     }

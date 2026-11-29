@@ -65,6 +65,8 @@ export function IndexList({
   search,
   scope,
   tileFiltered,
+  error,
+  onRetry,
   selectedKey,
   onSelect,
 }: {
@@ -76,6 +78,9 @@ export function IndexList({
   scope: IndexScope;
   /** A breadth tile is cutting the list, so an empty one says how to undo it. */
   tileFiltered: boolean;
+  /** Why the list did not load, if it did not: said as that, not as an empty list. */
+  error: string | null;
+  onRetry: () => void;
   /** The index whose sheet is open. */
   selectedKey: string | undefined;
   /** Open an index's sheet: its chart, signal and day, as a share's. */
@@ -120,6 +125,14 @@ export function IndexList({
     <section className="report idx" aria-label="Indices">
       {loading ? (
         <ListSkeleton caption="Reading the index list…" />
+      ) : error && indices.length === 0 && !search.trim() && !tileFiltered ? (
+        <div className="center-msg report-empty">
+          <strong>Couldn’t load the index list</strong>
+          <span>{error}</span>
+          <button type="button" className="btn" onClick={onRetry}>
+            Try again
+          </button>
+        </div>
       ) : rows.length === 0 ? (
         <div className="center-msg report-empty">
           <strong>

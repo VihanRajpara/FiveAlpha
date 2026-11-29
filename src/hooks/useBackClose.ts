@@ -7,6 +7,22 @@ import { useEffect, useRef } from 'react';
 let debt = 0;
 
 /**
+ * Backs the app takes itself, to drop a closed overlay's entry, and whether the
+ * popstate being dispatched right now is one of them. Without this the overlay
+ * underneath heard that back as the person's: closing full screen, a star menu
+ * or a pull-down inside a sheet closed the sheet too. Set by the first listener
+ * on the event (this one is added before any overlay's), read by the rest.
+ */
+let ownBacks = 0;
+let ownPop = false;
+if (typeof window !== 'undefined') {
+  window.addEventListener('popstate', () => {
+    ownPop = ownBacks > 0;
+    if (ownPop) ownBacks--;
+  });
+}
+
+/**
  * Take an entry for an overlay that is opening.
  *
  * Claims the entry a just-closed overlay left behind rather than stacking a
@@ -32,6 +48,7 @@ export function leave(popped: boolean) {
   setTimeout(() => {
     if (debt > 0) {
       debt--;
+      ownBacks++;
       history.back();
     }
   });
@@ -64,6 +81,7 @@ export function useBackClose(open: boolean, close: () => void) {
 
     let popped = false;
     const onPop = () => {
+      if (ownPop) return;
       popped = true;
       cb.current();
     };

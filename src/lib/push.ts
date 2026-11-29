@@ -48,7 +48,7 @@ const firebaseConfig = {
  */
 const TOKEN_KEY = 'fivealpha:fcm-token';
 
-export type PushReason = 'unsupported' | 'insecure' | 'denied' | 'unconfigured' | 'failed';
+export type PushReason = 'unsupported' | 'insecure' | 'unasked' | 'denied' | 'unconfigured' | 'failed';
 
 export type PushResult =
   | { ok: true; token: string }
@@ -58,6 +58,7 @@ export type PushResult =
 const SAID: Record<PushReason, string> = {
   unsupported: 'This browser cannot do push notifications. On iPhone, add the app to the home screen first.',
   insecure: 'Push needs https. Open the app over https or on localhost — a plain http LAN address cannot register.',
+  unasked: 'Get a ping when a signal flips on the screen or on your watchlists.',
   denied: 'Notifications are blocked for this site. Allow them in the browser’s site settings, then sign in again.',
   unconfigured: 'Push is not configured in this build — the VITE_FIREBASE_* values are missing. If you just added them to .env, restart the dev server.',
   failed: 'Could not register this device for alerts.',
@@ -393,8 +394,10 @@ export async function registerDevice(
     // Asking again once denied does nothing — the browser answers from the
     // stored decision without showing anything — so this is a real exit, not a
     // retry point. Re-allowing is done in site settings.
+    // Not asked yet is not blocked: the browser has decided nothing, and a tap
+    // on "Turn on" (in the bell) can still ask.
     if (Notification.permission === 'default' && !prompt) {
-      return settle({ ok: false, reason: 'denied', detail: 'not asked yet on this device' });
+      return settle({ ok: false, reason: 'unasked' });
     }
     const permission =
       Notification.permission === 'default'

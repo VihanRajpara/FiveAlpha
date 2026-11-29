@@ -3660,6 +3660,30 @@ body {
   font-weight: 650;
 }
 
+/* Not a fault: the device was never asked. A grey note and the one action
+   that can ask, since the browser only prompts after a tap. */
+.alerts-ask {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  margin: 0 0 var(--sp-1);
+  padding: var(--sp-2);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  font-size: var(--fs-sm);
+  line-height: 1.45;
+  color: var(--on-surface);
+}
+
+.alerts-ask p {
+  margin: 0;
+}
+
+.alerts-ask strong {
+  font-weight: 650;
+}
+
 /* The raw cause. Its own line and a monospace face because it is a machine's
    words, not the app's — a table name, an SDK version, a variable that is not
    set. Wraps rather than truncating: the useful half of these is usually at the
@@ -6263,6 +6287,13 @@ a.screen-count {
   font-size: var(--fs-xs);
   color: var(--on-surface-faint);
   text-align: right;
+}
+
+/* The MAPO caption stands on its own line, outside the padded head, so it
+   takes the head's inset or it runs into the sheet's edge. */
+p.sig-study {
+  margin: 0;
+  padding: 0 var(--sp-6) var(--sp-3);
 }
 
 /* The verdict itself, given the weight it has in the table's row but with room

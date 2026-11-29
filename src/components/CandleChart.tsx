@@ -135,7 +135,16 @@ const soften = (rgb: string, alpha: number) =>
  * own stop the price is on, how far, and where it sits in the fan. No advice —
  * it describes the picture, it does not say what to do about it.
  */
-function reading(close: number | null, stop: number | null, m: Mapo | null): string | null {
+function reading(
+  close: number | null,
+  stop: number | null,
+  m: Mapo | null,
+  bars: number,
+  unit: 'day' | 'bar',
+): string | null {
+  // A stop seeded on the only bar there is sits on its close: "0.0% above,
+  // currently long" would be a verdict about nothing.
+  if (bars < 2) return `One ${unit} of history so far: too little to read a trailing stop or the averages.`;
   const parts: string[] = [];
 
   if (close !== null && stop !== null) {
@@ -158,7 +167,7 @@ function reading(close: number | null, stop: number | null, m: Mapo | null): str
             ? 'below most of'
             : 'below almost every one of';
     parts.push(
-      `It is trading ${where} its ${MAPO.minLength}–${MAPO.maxLength} day averages ` +
+      `It is trading ${where} its ${MAPO.minLength}–${MAPO.maxLength} ${unit} averages ` +
         `(${m.above.toFixed(0)}%).`,
     );
   }
@@ -661,10 +670,14 @@ export function CandleChart({
   const rising = shown ? (shown.bar.close ?? 0) >= (shown.bar.open ?? 0) : true;
   // Always the latest bar, never the hovered one: this is what the share is
   // doing now, not a caption that changes under the pointer.
+  // Intraday candles (an index at 15 minutes or hourly) average over bars, not days.
+  const unit = (bars[0]?.date.length ?? 0) > 10 ? 'bar' : 'day';
   const plain = reading(
     last?.close ?? null,
     stop[stop.length - 1] ?? null,
     mapo[mapo.length - 1] ?? null,
+    bars.length,
+    unit,
   );
 
   return (
@@ -770,8 +783,11 @@ export function CandleChart({
           </span>
         )}
         {showMapo && (
-          <span title="Of every moving average from 5 to 100 days, how many the price is currently above. 100 means all of them.">
-            <i className="key-mapo" /> MAPO · {MAPO.minLength}–{MAPO.maxLength}d fan, smoothed{' '}
+          <span
+            title={`Of every moving average from ${MAPO.minLength} to ${MAPO.maxLength} ${unit}s, how many the price is currently above. 100 means all of them.`}
+          >
+            <i className="key-mapo" /> MAPO · {MAPO.minLength}–{MAPO.maxLength}
+            {unit === 'day' ? 'd' : ' bar'} fan, smoothed{' '}
             {MAPO.smooth}
           </span>
         )}
