@@ -124,12 +124,16 @@ export interface MarketIndex {
   key: string;
   name: string;
   exchange: Exchange;
+  /** The F&O symbol where it trades (BANKNIFTY), else the exchange's own (0023). */
+  symbol: string | null;
+  /** Has index futures and options: the main indices. */
+  fno: boolean;
   reading: Reading | null;
 }
 
 /** Every index, by name. */
 export async function loadIndices(): Promise<MarketIndex[]> {
-  const { data, error } = await client().from('indices').select('key, name, exchange, reading').order('name');
+  const { data, error } = await client().from('indices').select('key, name, exchange, symbol, fno, reading').order('name');
   if (error) throw error;
   return (data ?? []) as MarketIndex[];
 }

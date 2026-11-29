@@ -94,6 +94,7 @@ interface Instrument {
   lot_size?: number;
   underlying_key?: string;
   underlying_type?: string;
+  underlying_symbol?: string;
 }
 
 /** A company share (INE…) or an ETF / fund unit (INF…). Drops BSE's "NA" placeholders, DVRs and partly paid (IN9…). */
@@ -111,6 +112,10 @@ export interface IndexRow {
   key: string;
   name: string;
   exchange: 'NSE' | 'BSE';
+  /** The F&O symbol where it trades (BANKNIFTY, MIDCPNIFTY), else the exchange's own. */
+  symbol: string;
+  /** Has index futures and options: NIFTY, BANKNIFTY, FINNIFTY, MIDCPNIFTY, SENSEX… */
+  fno: boolean;
 }
 
 /**
@@ -120,10 +125,25 @@ export interface IndexRow {
  */
 const DEBT_INDEX = /^BHARATBOND/;
 
-const indicesIn = (book: Instrument[], exchange: 'NSE' | 'BSE'): IndexRow[] =>
-  book
+function indicesIn(book: Instrument[], exchange: 'NSE' | 'BSE'): IndexRow[] {
+  // An index future or option names its index as `underlying_key`, and carries
+  // the symbol traders know it by.
+  const traded = new Map<string, string>();
+  for (const i of book) {
+    if (i.segment === `${exchange}_FO` && i.underlying_type === 'INDEX' && i.underlying_key) {
+      traded.set(i.underlying_key, i.underlying_symbol ?? i.name);
+    }
+  }
+  return book
     .filter((i) => i.segment === `${exchange}_INDEX` && !DEBT_INDEX.test(i.trading_symbol))
-    .map((i) => ({ key: i.instrument_key, name: i.name, exchange }));
+    .map((i) => ({
+      key: i.instrument_key,
+      name: i.name,
+      exchange,
+      symbol: traded.get(i.instrument_key) ?? i.trading_symbol,
+      fno: traded.has(i.instrument_key),
+    }));
+}
 
 /**
  * NSE shares, with F&O read off the same file: a stock future names its share

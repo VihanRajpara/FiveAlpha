@@ -26,7 +26,7 @@ Open http://localhost:5173. It needs a Supabase project with the functions deplo
 | Live prices | Upstox Market Data Feed V3 (`upstox-feed` function + a WebSocket) | While the market is open and the tab visible. Up to 5,000 instruments (everything on NSE first), ticks applied every 2 s; the ~1,100 BSE-only rows past that ride the minute read. |
 | Market cap, ROCE | Upstox fundamentals (`sync-fundamentals`) | Hourly, per ISIN, into `metrics`. Market cap also sets the cap band by SEBI's rank rule (1–100 large, 101–250 mid, 251–500 small). |
 | History, RSI, signals | Yahoo Finance `v8/finance/chart`, `spark`; Upstox's public history where Yahoo has no symbol | Fetched live, never stored. Upstox's daily bars need no token and are split-adjusted like Yahoo's, so NSE Emerge and BSE-only rows get charts too. The chart only: Upstox allows 2,000 history requests per 30 minutes per caller, too few for the table's whole-list signal sweep. Rows where Yahoo has fewer than 16 months (old BSE companies newly on NSE, Emerge shares) are read from Upstox once a night by `sync-technicals?gaps=1` instead, with the BSE book first, and their RSI, signal and MAPO are stored in `metrics.reading` (0020). |
-| Indices | The Upstox instrument masters' `NSE_INDEX` / `BSE_INDEX` rows, daily via `sync-securities` (Bharat Bond's debt indices left out) | Prices live like the shares'. Signal and MAPO read nightly from Upstox history by `sync-technicals?indices=1` into `indices.reading` (0022). |
+| Indices | The Upstox instrument masters' `NSE_INDEX` / `BSE_INDEX` rows, daily via `sync-securities`, with the F&O symbol (BANKNIFTY, MIDCPNIFTY…) where futures trade (0023); Bharat Bond's debt indices left out | Prices live like the shares'. Signal and MAPO read nightly from Upstox history by `sync-technicals?indices=1` into `indices.reading` (0022). |
 | Company fundamentals | screener.in company pages | The stock sheet's detail, scraped live. |
 
 Where a company trades on both exchanges the NSE book is quoted — it is the more liquid of the two.
@@ -224,7 +224,7 @@ src/
 worker/
   index.ts                   Cloudflare Worker: serves ./dist + proxies /api/*
 supabase/
-  migrations/                tables, RLS, cron; 0018/0019 move to Upstox; 0020 stores gap readings; 0021 purges the cron log; 0022 adds indices
+  migrations/                tables, RLS, cron; 0018/0019 move to Upstox; 0020 stores gap readings; 0021 purges the cron log; 0022 adds indices; 0023 their F&O symbols
   functions/
     sync-securities          the list, from the Upstox instrument master
     upstox-quotes            prices for the keys the page sends

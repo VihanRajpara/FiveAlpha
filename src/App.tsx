@@ -41,7 +41,7 @@ import { UNCLASSIFIED } from './lib/classification';
 import { compareSeries, describeSeries } from './lib/market';
 import type { CapBand, SecurityWithQuote } from './types';
 import { Icon } from './components/Icon';
-import { IndexList } from './components/IndexList';
+import { IndexList, type IndexScope } from './components/IndexList';
 
 /**
  * The detail panel, on demand.
@@ -413,10 +413,20 @@ export default function App({
   // The indices are a page too: their own list, with the search box as its filter.
   const indexView = view === 'indices';
   const pageView = reportView || indexView;
+  // Opens on the indices with futures and options; All is the whole list.
+  const [indexScope, setIndexScope] = useState<IndexScope>('main');
   const shownIndices = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return q ? indices.filter((i) => i.name.toLowerCase().includes(q)) : indices;
-  }, [indices, search]);
+    return indices.filter(
+      (i) =>
+        (indexScope === 'all' || i.fno) &&
+        (!q || i.name.toLowerCase().includes(q) || (i.symbol ?? '').toLowerCase().includes(q)),
+    );
+  }, [indices, search, indexScope]);
+  const indexCounts = useMemo(
+    () => ({ main: indices.filter((i) => i.fno).length, all: indices.length }),
+    [indices],
+  );
   // The list the star writes to. It lives in localStorage
   // (src/lib/watchlist.ts); nothing about it is component state.
   const active = useActiveList();
@@ -1181,6 +1191,9 @@ export default function App({
           loading={loading}
           quotesLoaded={quotesLoaded}
           search={search}
+          scope={indexScope}
+          onScope={setIndexScope}
+          counts={indexCounts}
         />
       ) : (
       <main className="content">

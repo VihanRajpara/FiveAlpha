@@ -1569,116 +1569,196 @@ body {
 
 /* ---------- indices ---------- */
 
-/* One inset-grouped list per exchange. A laptop row is one line — name,
-   signal, price, points, change — so the figures line up down the list; a
-   phone row stacks like a share row: name over signal, price over its pill. */
-.idx-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
+/* One table, as the Screener's: the same head, cells, badges and chips, but
+   rows in flow rather than virtualised — 214 is the whole list. Opens on the
+   ten indices with futures and options. */
+.idx-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+
+.idx-count {
+  margin-left: var(--sp-1);
+  color: var(--on-surface-faint);
+}
+
+.idx-table {
+  overflow-x: auto;
   background: var(--surface);
   border-radius: var(--r-lg);
-  overflow: hidden;
 }
 
-.idx-row {
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) 112px 96px 92px;
-  grid-template-areas: 'name sig price pts chg';
-  align-items: center;
-  column-gap: var(--sp-4);
+/* # · Symbol · Index · LTP · Chg · Chg % · Signal · At · Gap · MAPO. Floors are
+   each column's widest value, as on the Screener (Symbol: BANKEX with its BSE
+   and F&O badges); the slack is shared. */
+.idx-table .grid-row {
+  grid-template-columns:
+    var(--col-idx-w) minmax(200px, 0.9fr) minmax(190px, 1.6fr) minmax(112px, 0.8fr)
+    minmax(100px, 0.7fr) minmax(132px, 0.8fr) minmax(150px, 0.9fr) minmax(112px, 0.75fr)
+    minmax(100px, 0.7fr) minmax(80px, 0.55fr);
+  min-width: min-content;
+}
+
+.idx-table .tr {
+  position: static;
+  height: auto;
   min-height: 48px;
-  padding: var(--sp-2) var(--sp-4);
+  cursor: default;
 }
 
-/* iOS's separator: from the text inset to the edge. */
-.idx-row + .idx-row::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: var(--sp-4);
-  right: 0;
-  height: 0.5px;
-  background: var(--outline);
+.idx-table .tr:last-child {
+  border-bottom: 0;
 }
 
-.idx-name {
-  grid-area: name;
-  min-width: 0;
-  overflow: hidden;
-  font-weight: 600;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+.idx-table .tr:hover {
+  background: none;
 }
 
-.idx-sig {
-  grid-area: sig;
-}
-
-.idx-price {
-  grid-area: price;
-  text-align: right;
-  font-weight: 600;
-}
-
-.idx-pts {
-  grid-area: pts;
-  text-align: right;
-  font-size: var(--fs-sm);
-}
-
-.idx-chg {
-  grid-area: chg;
-  display: flex;
+.idx-table .th.c-idx {
   justify-content: flex-end;
+  padding-left: var(--gutter);
 }
 
-/* Under a laptop the points go first: the pill already says how far it moved,
-   and the signal needs the room. */
+/* `#` and Symbol stay put while the figures scroll under them. */
+.idx-table .c-idx,
+.idx-table .c-symbol {
+  position: sticky;
+  z-index: 1;
+  background: var(--surface);
+}
+
+.idx-table .c-idx {
+  left: 0;
+}
+
+.idx-table .c-symbol {
+  left: var(--col-idx-w);
+}
+
+/* The phone's folded signal line; the columns carry it on wider screens. */
+.idx-table .c-strip {
+  display: none;
+}
+
+/* Under a laptop the row number, full name, points and signal price go first:
+   the symbol says which index, the pill how far it moved, and Gap how far from
+   the signal. What is left fits an 820px tablet without scrolling. */
 @media (max-width: 1023px) {
-  .idx-row {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) 104px 92px;
-    grid-template-areas: 'name sig price chg';
+  .idx-table .grid-row {
+    grid-template-columns:
+      minmax(200px, 1fr) minmax(108px, 0.8fr) minmax(124px, 0.8fr) minmax(150px, 1fr)
+      minmax(90px, 0.7fr) minmax(72px, 0.55fr);
   }
 
-  .idx-pts {
+  .idx-table .c-idx,
+  .idx-table .c-name,
+  .idx-table .c-pts,
+  .idx-table .c-at {
     display: none;
   }
+
+  .idx-table .c-symbol {
+    left: 0;
+    padding-left: var(--sp-4);
+  }
 }
 
+/* A phone gets the share rows' shape: symbol over name, price over its filled
+   pill, then the signal on one line. No head: the rows say what they are. */
 @media (max-width: 700px) {
-  .idx-row {
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas:
-      'name price'
-      'sig chg';
-    row-gap: var(--sp-1);
-    column-gap: var(--sp-3);
-    padding: var(--sp-3) var(--sp-4);
+  .idx-table {
+    overflow: hidden;
   }
 
-  .idx-name,
-  .idx-price {
+  .idx-table .thead {
+    display: none;
+  }
+
+  .idx-table .grid-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'sym ltp'
+      'nm pct'
+      'strip strip';
+    min-width: 0;
+    row-gap: 2px;
+    column-gap: var(--sp-3);
+  }
+
+  .idx-table .tr {
+    position: relative;
+    padding: var(--sp-3) var(--sp-4);
+    border-bottom: 0;
+  }
+
+  /* iOS's separator: from the text inset to the edge. */
+  .idx-table .tr + .tr::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: var(--sp-4);
+    right: 0;
+    height: 0.5px;
+    background: var(--outline);
+  }
+
+  .idx-table .tr .td {
+    padding: 0;
+  }
+
+  .idx-table .c-idx,
+  .idx-table .c-pts,
+  .idx-table .c-side,
+  .idx-table .c-at,
+  .idx-table .c-gap,
+  .idx-table .c-mapo {
+    display: none;
+  }
+
+  .idx-table .td.c-symbol {
+    grid-area: sym;
+    position: static;
     font-size: var(--fs-lg);
   }
 
-  .idx-pts {
-    display: none;
+  .idx-table .td.c-name {
+    display: block;
+    grid-area: nm;
+    font-size: var(--fs-sm);
+  }
+
+  .idx-table .c-ltp {
+    grid-area: ltp;
+  }
+
+  .idx-table .td.c-ltp .num {
+    font-size: var(--fs-lg);
+    font-weight: 600;
+  }
+
+  .idx-table .c-pct {
+    grid-area: pct;
+  }
+
+  .idx-table .c-strip {
+    display: block;
+    grid-area: strip;
+    margin-top: var(--sp-1);
   }
 
   /* iOS Stocks' pill, as on the share rows. */
-  .idx-chg .chg-chip {
+  .idx-table .c-pct .chg-chip {
     min-width: 76px;
     padding: 3px var(--sp-2);
     color: var(--surface);
   }
 
-  .idx-chg .chg-chip.up {
+  .idx-table .c-pct .chg-chip.up {
     background: var(--up);
   }
 
-  .idx-chg .chg-chip.down {
+  .idx-table .c-pct .chg-chip.down {
     background: var(--down);
   }
 }
