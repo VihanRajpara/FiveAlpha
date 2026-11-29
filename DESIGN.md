@@ -31,7 +31,7 @@ Derived in `index.css`, so they follow any theme:
 
 Rules:
 - Each system colour is moved only as far in lightness as needed to clear 4.5:1 as text. `npm run check:contrast` enforces this; run it after any colour change.
-- A new role goes in both blocks. `data-theme` on any element re-scopes the tokens beneath it (the sign-in brand panel is always Dark).
+- A new role goes in both blocks. `data-theme` on any element re-scopes the tokens beneath it (the appearance previews use this).
 
 ## Type
 
@@ -79,7 +79,7 @@ Colour steps first (grey page, white panels). Shadows only for what floats: `--e
 - **Menus:** glass, radius 18, 12px rows.
 - **Appearance:** iOS Settings → Display & Brightness. A round grey button wears the current choice's icon (monitor, sun, moon) and opens one panel: a sheet on phones (swipe down to close), a popover on laptops. It sits on the grouped background with one inset card. The card holds two phone previews drawn by each theme's own tokens, iOS selection circles (a filled `--btn-bg` circle with a white tick), and an **Automatic** row with an iOS switch. The switch is on in the tint, never green, because green means the market. Picking Light or Dark turns Automatic off. Changes apply live and the panel stays open.
 - **Loading:** shapes where the content will land, never a message in an empty card. Placeholders (`src/components/Skeleton.tsx`, `.sk`) are `--fill` grey with one soft sheen sweeping left to right, shared across the screen (`background-attachment: fixed`). The stock list's placeholders are the grouped rows on phones and table lines on laptops, with a one-line caption saying what is being fetched. The summary figures, the stock sheet's signal and fundamentals (in the same `.facts` grid), and alerts each get their own. Short or indeterminate waits use iOS's 8-spoke activity indicator (`.spinner`, `.spinner-sm`, `currentColor`). It's used in the chart's footprint, the screen bar, and the sign-in button. The launch screen (gold mark and indicator) is in `index.html`'s `#root`, so it shows from the first paint.
-- **Sign-in:** a dark brand panel with a self-drawing line, then the form on the grouped page with white fields and a capsule button. Side by side from 960px, stacked on phones.
+- **Sign-in:** a brand panel in the current appearance with a self-drawing line, then the form on the grouped page with white fields and a capsule button. Side by side from 960px, stacked on phones.
 
 ## Responsive
 

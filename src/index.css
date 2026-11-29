@@ -4790,9 +4790,8 @@ body {
 
 /* ---------- sign-in ---------- */
 
-/* The signed-out page: a brand panel (always the night palette — the attribute
-   on it re-scopes the theme tokens) and the form standing on the page's own
-   ground. Stacked on a phone, side by side from 960px; one design either way.
+/* The signed-out page: a brand panel in the person's own appearance and the
+   form standing on the page's own ground. Stacked on a phone, side by side from 960px; one design either way.
    Same ink and the same gold as the app it opens into. */
 .login-page {
   position: relative;

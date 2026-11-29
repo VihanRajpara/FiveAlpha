@@ -80,10 +80,10 @@ export function Login({ onSignedIn }: { onSignedIn: (user: User) => void }) {
 
   return (
     <div className="login-page">
-      {/* The brand half of a wide screen, always in the night palette — the
-          attribute re-scopes the theme tokens under it. Decoration and copy
-          only: the form on the right carries the page's heading. */}
-      <aside className="login-art" data-theme="fivealpha-dark" aria-hidden>
+      {/* The brand half of a wide screen, in the person's own appearance.
+          Decoration and copy only: the form on the right carries the page's
+          heading. */}
+      <aside className="login-art" aria-hidden>
         <div className="login-art-logo" />
         <div className="login-art-copy">
           <p className="login-art-title">Five thousand shares. The few worth acting on.</p>
