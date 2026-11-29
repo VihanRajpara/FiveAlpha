@@ -1027,8 +1027,7 @@ export default function App({
         {/* Beside the filters rather than up in the header: it is the same kind
             of control — what the table below is showing — and the header ran
             out of room for it at laptop widths, where it landed on the brand.
-            The count is of the active list: one you have to remember to go and
-            look at is one you stop using. */}
+            The count is of your watchlists, not the symbols in any one. */}
         <nav
           className="segmented viewnav"
           role="tablist"
@@ -1050,10 +1049,10 @@ export default function App({
             >
               <Icon name={id === 'watchlist' ? 'star' : 'list'} size={18} className="viewnav-icon" />
               <span className="viewnav-label">{label}</span>
-              {id === 'watchlist' && active.symbols.length > 0 && (
-                // Keyed so starring a symbol bumps the count, not just edits it.
-                <span key={active.symbols.length} className="viewnav-count num">
-                  {active.symbols.length}
+              {id === 'watchlist' && lists.length > 0 && (
+                // Keyed so adding a list bumps the count, not just edits it.
+                <span key={lists.length} className="viewnav-count num">
+                  {lists.length}
                 </span>
               )}
             </button>
