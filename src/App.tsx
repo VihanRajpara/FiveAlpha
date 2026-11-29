@@ -41,6 +41,7 @@ import { UNCLASSIFIED } from './lib/classification';
 import { compareSeries, describeSeries } from './lib/market';
 import type { CapBand, SecurityWithQuote } from './types';
 import { Icon } from './components/Icon';
+import { IndexList } from './components/IndexList';
 
 /**
  * The detail panel, on demand.
@@ -214,6 +215,7 @@ const BREADTH_TILES: BreadthTile[] = [
 const VIEWS = [
   { id: 'screener', label: 'Screener', hint: 'Every listed company, filtered' },
   { id: 'watchlist', label: 'Watchlists', hint: 'Your starred symbols, analysed and listed' },
+  { id: 'indices', label: 'Indices', hint: 'Every NSE and BSE index, with price, change and signal' },
 ] as const;
 
 const change = (row: SecurityWithQuote): number | null => row.quote?.change ?? null;
@@ -306,6 +308,7 @@ export default function App({
 
   const {
     securities,
+    indices,
     quotes,
     classification,
     loading,
@@ -374,7 +377,7 @@ export default function App({
    * the same table, the same drawer, the same signal column — because a
    * watchlist you cannot read the signal off is a list of names.
    */
-  const [view, setView] = useState<'screener' | 'watchlist'>('screener');
+  const [view, setView] = useState<(typeof VIEWS)[number]['id']>('screener');
   /**
    * Switching section is the one place a whole page changes under the pointer,
    * so it goes through a view transition: the outgoing page fades as the new
@@ -407,6 +410,13 @@ export default function App({
   const [wlPane, setWlPane] = useState<'report' | 'list'>('report');
   // A page, not a table: no filters, no breadth strip, nothing to sort.
   const reportView = watchlistView && wlPane === 'report';
+  // The indices are a page too: their own list, with the search box as its filter.
+  const indexView = view === 'indices';
+  const pageView = reportView || indexView;
+  const shownIndices = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return q ? indices.filter((i) => i.name.toLowerCase().includes(q)) : indices;
+  }, [indices, search]);
   // The list the star writes to. It lives in localStorage
   // (src/lib/watchlist.ts); nothing about it is component state.
   const active = useActiveList();
@@ -916,7 +926,9 @@ export default function App({
           <span className="count num">
             {loading
               ? 'Loading…'
-              : reportView
+              : indexView
+                ? `${shownIndices.length.toLocaleString('en-IN')} of ${indices.length.toLocaleString('en-IN')} indices`
+                : reportView
                 ? `${lists.length.toLocaleString('en-IN')} ${lists.length === 1 ? 'list' : 'lists'} · ${grouped.held.toLocaleString('en-IN')} symbols analysed`
                 : watchlistView
                   ? `${active.name} · ${visible.length.toLocaleString('en-IN')} of ${active.symbols.length.toLocaleString('en-IN')} starred`
@@ -932,8 +944,8 @@ export default function App({
             ref={searchRef}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search symbol, company or ISIN"
-            aria-label="Search shares"
+            placeholder={indexView ? 'Search indices' : 'Search symbol, company or ISIN'}
+            aria-label={indexView ? 'Search indices' : 'Search shares'}
             // Tickers, not prose: no autocorrect turning TCS into "TVs", no
             // capital forced on the first letter, no red squiggles.
             autoComplete="off"
@@ -1021,7 +1033,11 @@ export default function App({
               onClick={() => switchView(id)}
               title={hint}
             >
-              <Icon name={id === 'watchlist' ? 'star' : 'list'} size={18} className="viewnav-icon" />
+              <Icon
+                name={id === 'watchlist' ? 'star' : id === 'indices' ? 'layers' : 'list'}
+                size={18}
+                className="viewnav-icon"
+              />
               <span className="viewnav-label">{label}</span>
               {id === 'watchlist' && lists.length > 0 && (
                 // Keyed so adding a list bumps the count, not just edits it.
@@ -1033,7 +1049,7 @@ export default function App({
           ))}
         </nav>
 
-        {!reportView && (
+        {!pageView && (
           <Filters
             groups={filterGroups}
             advanced={advancedGroups}
@@ -1048,7 +1064,7 @@ export default function App({
             note states the whole job rather than only what is left of it — and
             says what could not be read, because a blank cell nobody explained
             reads as "no signal" rather than "not fetched". */}
-        {signals.pending > 0 ? (
+        {indexView ? null : signals.pending > 0 ? (
           <span className="subbar-note num">
             Reading signals · {(signals.total - signals.pending).toLocaleString('en-IN')} of{' '}
             {signals.total.toLocaleString('en-IN')}
@@ -1079,7 +1095,7 @@ export default function App({
       {/* Same slot, because it is the same job: the thing that decides what the
           table underneath is showing. A screen in one section, a list in the
           other. */}
-      {watchlistView ? (
+      {indexView ? null : watchlistView ? (
         <WatchlistBar shown={visible.length} pane={wlPane} onPane={setWlPane} />
       ) : (
         <ScreenBar
@@ -1094,7 +1110,7 @@ export default function App({
       {/* Breadth across whatever the current filter selects — the closest thing
           this dataset has to a market summary. The report page states its own,
           per list, and has no table for these to filter. */}
-      {!reportView && (
+      {!pageView && (
       <section className="summary" aria-label="Market breadth">
         {BREADTH_TILES.map((tile, i) => {
           const value = breadth[tile.key];
@@ -1157,6 +1173,14 @@ export default function App({
             setWlPane('list');
           }}
           onSelect={setSelected}
+        />
+      ) : indexView ? (
+        <IndexList
+          indices={shownIndices}
+          quotes={quotes}
+          loading={loading}
+          quotesLoaded={quotesLoaded}
+          search={search}
         />
       ) : (
       <main className="content">

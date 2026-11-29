@@ -9,10 +9,11 @@
 import { adminClient, assertAccount, CORS_HEADERS, json } from '../_shared/edge.ts';
 import { fetchUpstoxQuotes, hasUpstox, loadUpstoxToken } from '../_shared/upstox.ts';
 
-/** The universe is ~6,100 keys (shares and ETFs); more than this is not the page asking. */
+/** The universe is ~6,100 keys (shares, ETFs, ~220 indices); more than this is not the page asking. */
 const MAX_KEYS = 8_000;
 
-const KEY = /^(NSE|BSE)_EQ\|[A-Za-z0-9]{12}$/;
+/** A share or fund by ISIN, or an index by name (`NSE_INDEX|Nifty 50`). */
+const KEY = /^(NSE|BSE)_EQ\|[A-Za-z0-9]{12}$|^(NSE|BSE)_INDEX\|[A-Za-z0-9 -]{1,40}$/;
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS_HEADERS });

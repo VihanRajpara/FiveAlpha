@@ -84,6 +84,7 @@ const BSE_DEBT = new Set(['F', 'G', 'IF']);
 
 interface Instrument {
   segment: string;
+  instrument_key: string;
   instrument_type: string;
   isin?: string;
   trading_symbol: string;
@@ -105,9 +106,32 @@ async function fetchMaster(exchange: 'NSE' | 'BSE'): Promise<Instrument[]> {
   return JSON.parse(await new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).text());
 }
 
-/** NSE shares, with F&O read off the same file: a stock future names its share as `underlying_key`. */
-export async function fetchNseListings(now: string): Promise<SecurityRow[]> {
+/** One market index, from the same books: `NSE_INDEX|Nifty 50`, `BSE_INDEX|SENSEX`. */
+export interface IndexRow {
+  key: string;
+  name: string;
+  exchange: 'NSE' | 'BSE';
+}
+
+/**
+ * Bharat Bond's target-maturity indices are debt, like the series the share
+ * lists drop — and Upstox refuses to quote them, failing every key batched with
+ * them (2026-11-29), and serves no history for them.
+ */
+const DEBT_INDEX = /^BHARATBOND/;
+
+const indicesIn = (book: Instrument[], exchange: 'NSE' | 'BSE'): IndexRow[] =>
+  book
+    .filter((i) => i.segment === `${exchange}_INDEX` && !DEBT_INDEX.test(i.trading_symbol))
+    .map((i) => ({ key: i.instrument_key, name: i.name, exchange }));
+
+/**
+ * NSE shares, with F&O read off the same file: a stock future names its share
+ * as `underlying_key`. The book's indices go into `indices`, so it is read once.
+ */
+export async function fetchNseListings(now: string, indices: IndexRow[] = []): Promise<SecurityRow[]> {
   const book = await fetchMaster('NSE');
+  indices.push(...indicesIn(book, 'NSE'));
   const fno = new Set(
     book
       .filter((i) => i.segment === 'NSE_FO' && i.instrument_type === 'FUT' && i.underlying_type === 'EQUITY')
@@ -132,8 +156,10 @@ export async function fetchNseListings(now: string): Promise<SecurityRow[]> {
 }
 
 /** BSE shares. Separate from NSE so the two books are never in memory together. */
-export async function fetchBseListings(): Promise<BseScrip[]> {
-  return (await fetchMaster('BSE'))
+export async function fetchBseListings(indices: IndexRow[] = []): Promise<BseScrip[]> {
+  const book = await fetchMaster('BSE');
+  indices.push(...indicesIn(book, 'BSE'));
+  return book
     .filter((i) => i.segment === 'BSE_EQ' && !BSE_DEBT.has(i.instrument_type) && isListed(i.isin))
     .map((i) => ({
       code: i.exchange_token,

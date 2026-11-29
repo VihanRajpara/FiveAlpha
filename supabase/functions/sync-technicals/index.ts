@@ -17,6 +17,9 @@
 // monthly bars Yahoo drops. For those it reads Upstox's daily history and stores
 // RSI, the UT Bot signal and MAPO — the reading the browser would otherwise
 // compute from Yahoo and cannot. Scheduled after the Yahoo pass (0020).
+//
+// `?indices=1` does the same for every NSE and BSE index (0022): Yahoo carries
+// only a handful, so their signal and MAPO are read from Upstox once a night.
 import {
   adminClient,
   assertAuthorized,
@@ -166,6 +169,49 @@ async function fillGaps(supabase: ReturnType<typeof adminClient>): Promise<Respo
   });
 }
 
+async function readIndices(supabase: ReturnType<typeof adminClient>): Promise<Response> {
+  await loadUpstoxToken(supabase);
+  if (!hasUpstox()) {
+    return json({ error: "No Upstox token — select public.upstox_token_set('...')" }, 503);
+  }
+  const { data, error } = await supabase.from('indices').select('key, name, exchange');
+  if (error) return json({ error: error.message, stage: 'read-indices' }, 500);
+
+  // ~220 requests, one per index: under Upstox's 500 a minute even if they all
+  // landed inside one, and an hour clear of the gap pass's own budget.
+  const now = new Date().toISOString();
+  let refused = 0;
+  const rows = (
+    await mapPool(data ?? [], GAP_CONCURRENCY, async (i: { key: string; name: string; exchange: string }) => {
+      const bars = await fetchUpstoxDailyBars(i.key, 2);
+      if (!bars) {
+        refused++;
+        return null;
+      }
+      // Whole rows: an upsert checks NOT NULL on the row it would insert.
+      return {
+        ...i,
+        reading: bars.length
+          ? { signal: latestSignal(bars, UT_BOT, false), mapo: mapo(cleanBars(bars).map((b) => b.close as number)) }
+          : null,
+        reading_at: now,
+      };
+    })
+  ).filter((r) => r !== null);
+
+  const { error: upsertError } = await supabase.from('indices').upsert(rows, { onConflict: 'key' });
+  if (upsertError) return json({ error: upsertError.message, stage: 'upsert-indices' }, 500);
+
+  return json({
+    ok: true,
+    mode: 'indices',
+    indices: (data ?? []).length,
+    read: rows.length,
+    withSignal: rows.filter((r) => r.reading?.signal).length,
+    refused,
+  });
+}
+
 interface MetricRow {
   symbol: string;
   monthly_rsi14: number | null;
@@ -181,7 +227,9 @@ Deno.serve(async (req) => {
 
   try {
     const supabase = adminClient();
-    if (new URL(req.url).searchParams.has('gaps')) return await fillGaps(supabase);
+    const params = new URL(req.url).searchParams;
+    if (params.has('gaps')) return await fillGaps(supabase);
+    if (params.has('indices')) return await readIndices(supabase);
 
     const targets: { symbol: string; ticker: string }[] = [];
     for (let page = 0; targets.length < BATCH_LIMIT; page++) {

@@ -13,6 +13,7 @@ import {
   json,
   mergeListings,
   type BseScrip,
+  type IndexRow,
   type SecurityRow,
 } from '../_shared/upstream.ts';
 import { fetchUpstoxQuotes, loadUpstoxToken, toInstrumentKey } from '../_shared/upstox.ts';
@@ -63,16 +64,17 @@ Deno.serve(async (req) => {
     // In turn, not together: each book is ~100 MB parsed, and the pair at once
     // is the one way this outgrows an Edge Function. BSE failing costs the
     // BSE-only rows, not the whole sync.
+    const indices: IndexRow[] = [];
     let nse: SecurityRow[];
     try {
-      nse = await fetchNseListings(now);
+      nse = await fetchNseListings(now, indices);
     } catch (err) {
       return json({ error: String(err), stage: 'fetch-nse' }, 502);
     }
     let scrips: BseScrip[] = [];
     let bseError: string | null = null;
     try {
-      scrips = await fetchBseListings();
+      scrips = await fetchBseListings(indices);
     } catch (err) {
       bseError = String(err);
     }
@@ -179,6 +181,20 @@ Deno.serve(async (req) => {
 
     const onBse = rows.filter((r) => r.exchanges.includes('BSE')).length;
 
+    // The indices (0022), then whatever the books no longer list — BSE's only
+    // when its book was read. Reported, not fatal: the shares above are written.
+    let indexError: string | null = null;
+    const { error: upsertIdx } = await supabase
+      .from('indices')
+      .upsert(indices.map((i) => ({ ...i, updated_at: now })), { onConflict: 'key' });
+    if (upsertIdx) indexError = upsertIdx.message;
+    else {
+      let stale = supabase.from('indices').delete().lt('updated_at', now);
+      if (bseError) stale = stale.eq('exchange', 'NSE');
+      const { error } = await stale;
+      if (error) indexError = error.message;
+    }
+
     return json({
       ok: true,
       securities: rows.length,
@@ -188,6 +204,8 @@ Deno.serve(async (req) => {
       neverTraded: merged.length - rows.length,
       delisted,
       deleteSkipped,
+      indices: indices.length,
+      indexError,
       // Surfaced rather than thrown: the sync still updated every NSE row.
       bseError,
     });

@@ -1567,6 +1567,122 @@ body {
   padding: var(--sp-12) 0;
 }
 
+/* ---------- indices ---------- */
+
+/* One inset-grouped list per exchange. A laptop row is one line — name,
+   signal, price, points, change — so the figures line up down the list; a
+   phone row stacks like a share row: name over signal, price over its pill. */
+.idx-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: var(--surface);
+  border-radius: var(--r-lg);
+  overflow: hidden;
+}
+
+.idx-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) 112px 96px 92px;
+  grid-template-areas: 'name sig price pts chg';
+  align-items: center;
+  column-gap: var(--sp-4);
+  min-height: 48px;
+  padding: var(--sp-2) var(--sp-4);
+}
+
+/* iOS's separator: from the text inset to the edge. */
+.idx-row + .idx-row::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: var(--sp-4);
+  right: 0;
+  height: 0.5px;
+  background: var(--outline);
+}
+
+.idx-name {
+  grid-area: name;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.idx-sig {
+  grid-area: sig;
+}
+
+.idx-price {
+  grid-area: price;
+  text-align: right;
+  font-weight: 600;
+}
+
+.idx-pts {
+  grid-area: pts;
+  text-align: right;
+  font-size: var(--fs-sm);
+}
+
+.idx-chg {
+  grid-area: chg;
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* Under a laptop the points go first: the pill already says how far it moved,
+   and the signal needs the room. */
+@media (max-width: 1023px) {
+  .idx-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) 104px 92px;
+    grid-template-areas: 'name sig price chg';
+  }
+
+  .idx-pts {
+    display: none;
+  }
+}
+
+@media (max-width: 700px) {
+  .idx-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'name price'
+      'sig chg';
+    row-gap: var(--sp-1);
+    column-gap: var(--sp-3);
+    padding: var(--sp-3) var(--sp-4);
+  }
+
+  .idx-name,
+  .idx-price {
+    font-size: var(--fs-lg);
+  }
+
+  .idx-pts {
+    display: none;
+  }
+
+  /* iOS Stocks' pill, as on the share rows. */
+  .idx-chg .chg-chip {
+    min-width: 76px;
+    padding: 3px var(--sp-2);
+    color: var(--surface);
+  }
+
+  .idx-chg .chg-chip.up {
+    background: var(--up);
+  }
+
+  .idx-chg .chg-chip.down {
+    background: var(--down);
+  }
+}
+
 /* ---- the roll-up tiles ---- */
 
 .mis-tiles {
@@ -6855,7 +6971,9 @@ a.screen-count {
     bottom: var(--tabbar-gap);
     z-index: 30;
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    /* One equal column per section, however many there are. */
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
     gap: 0;
     margin: 0 auto;
     max-width: 420px;

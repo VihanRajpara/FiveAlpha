@@ -119,6 +119,21 @@ export async function loadMarket(): Promise<{ securities: Security[]; metrics: Q
   };
 }
 
+/** One NSE or BSE index (0022). Its price is live, keyed by `key`; its reading is a night old. */
+export interface MarketIndex {
+  key: string;
+  name: string;
+  exchange: Exchange;
+  reading: Reading | null;
+}
+
+/** Every index, by name. */
+export async function loadIndices(): Promise<MarketIndex[]> {
+  const { data, error } = await client().from('indices').select('key, name, exchange, reading').order('name');
+  if (error) throw error;
+  return (data ?? []) as MarketIndex[];
+}
+
 /** Yahoo ticker → Upstox instrument key, for the bars Yahoo does not carry. Filled by `loadMarket`. */
 export const instrumentByTicker = new Map<string, string>();
 

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { classify } from '../lib/classification';
 import { isMarketOpen } from '../lib/format';
-import { fetchPrices, loadMarket, mergePrints, type Print } from '../lib/market';
+import { fetchPrices, loadIndices, loadMarket, mergePrints, type MarketIndex, type Print } from '../lib/market';
 import { supabase } from '../lib/supabaseClient';
 import { decodeFeed, FEED_KEY_LIMIT, instrumentKey, subscribeFrame, type Tick } from '../lib/upstoxFeed';
 import type { Classification, Quote, Security } from '../types';
@@ -25,6 +25,8 @@ const LIVE_PREF_KEY = 'fivealpha.livePrices';
 
 export interface MarketData {
   securities: Security[];
+  /** Every NSE and BSE index; each one's price is in `quotes` under its key. */
+  indices: MarketIndex[];
   /** Per symbol: the metrics from the list read, with Upstox prices merged on. */
   quotes: Map<string, Quote>;
   /** Symbol → F&O / cap band. Complete once `loading` is false. */
@@ -47,6 +49,7 @@ export interface MarketData {
 
 export function useMarketData(): MarketData {
   const [securities, setSecurities] = useState<Security[]>([]);
+  const [indices, setIndices] = useState<MarketIndex[]>([]);
   const [quotes, setQuotes] = useState<Map<string, Quote>>(new Map());
   const [classification, setClassification] = useState<Map<string, Classification>>(new Map());
   const [loading, setLoading] = useState(true);
@@ -71,10 +74,19 @@ export function useMarketData(): MarketData {
 
   useEffect(() => {
     let cancelled = false;
-    loadMarket().then(
-      ({ securities: list, metrics }) => {
+    // Together, so the instrument keys are settled once and one price read
+    // covers both. An index read that fails costs only that section.
+    Promise.all([
+      loadMarket(),
+      loadIndices().catch((err) => {
+        console.warn('Index list unavailable', err);
+        return [];
+      }),
+    ]).then(
+      ([{ securities: list, metrics }, indexList]) => {
         if (cancelled) return;
         const held = new Map(metrics.map((q) => [q.symbol, q]));
+        setIndices(indexList);
         setSecurities(list);
         setQuotes(held);
         setClassification(classify(list, held));
@@ -94,15 +106,18 @@ export function useMarketData(): MarketData {
   /** Instrument key ↔ symbol. NSE keys first, so the socket's cap trims BSE-only rows, which trade least. */
   const { keys, symbolOf } = useMemo(() => {
     const bySymbol = new Map<string, string>();
+    // An index is its own symbol: its prints land in `quotes` under its key.
+    for (const i of indices) bySymbol.set(i.key, i.key);
     for (const s of securities) {
       const key = instrumentKey(s.isin, s.exchanges);
       if (key && !bySymbol.has(key)) bySymbol.set(key, s.symbol);
     }
-    const ordered = [...bySymbol.keys()].sort(
-      (a, b) => Number(b.startsWith('NSE_EQ')) - Number(a.startsWith('NSE_EQ')),
-    );
+    // Indices first, then NSE: the feed takes the first FEED_KEY_LIMIT, and the
+    // minute read covers whatever it does not.
+    const rank = (k: string) => (k.includes('_INDEX|') ? 0 : k.startsWith('NSE_EQ') ? 1 : 2);
+    const ordered = [...bySymbol.keys()].sort((a, b) => rank(a) - rank(b));
     return { keys: ordered, symbolOf: bySymbol };
-  }, [securities]);
+  }, [securities, indices]);
 
   /** Keys the live socket is streaming right now; the minute read leaves them to it. */
   const streamed = useRef<Set<string>>(new Set());
@@ -262,6 +277,7 @@ export function useMarketData(): MarketData {
 
   return {
     securities,
+    indices,
     quotes,
     classification,
     loading,
