@@ -505,11 +505,17 @@ const store = dayCache<Reading>('utbot-v2', {
 });
 
 /**
- * Daily bars: Yahoo's, or Upstox's for a symbol Yahoo does not carry (NSE
- * Emerge, many BSE-only scrips). Only on Yahoo's "no such symbol": a 429 or a
- * 5xx is about the request, and sending Upstox the same burst helps nobody.
+ * The chart's bars: Yahoo's, or Upstox's for a symbol Yahoo does not carry
+ * (NSE Emerge, many BSE-only scrips). Only on Yahoo's "no such symbol": a 429
+ * or a 5xx is about the request, and sending Upstox the same burst helps nobody.
+ *
+ * The chart only, one drawer at a time — never the table's sweep. Upstox allows
+ * 50 history requests a second and 2,000 per 30 minutes, per caller, and
+ * suspends a caller who keeps going over (measured 2026-11-29: blocked after
+ * ~256 requests at 148/s, still blocked minutes later). A sweep over a few
+ * hundred Yahoo-missing rows would get the person's own address shut out.
  */
-async function dailyBars(ticker: string, range: string): Promise<Candle[]> {
+async function chartBars(ticker: string, range: string): Promise<Candle[]> {
   try {
     return await fetchYahooBars(ticker, range, INTERVAL);
   } catch (err) {
@@ -539,7 +545,7 @@ export function fetchReading(ticker: string): Promise<Reading> {
   const hit = inflight.get(ticker);
   if (hit) return hit;
 
-  const pending = gate(() => dailyBars(ticker, RANGE))
+  const pending = gate(() => fetchYahooBars(ticker, RANGE, INTERVAL))
     .then((bars) => {
       const signal = latestSignal(bars, UT_BOT, isMarketOpen());
       const reading: Reading = { signal, mapo: mapo(cleanBars(bars).map((b) => b.close as number)) };
@@ -626,7 +632,7 @@ export function fetchChartSeries(ticker: string): Promise<ChartData> {
   const hit = chartInflight.get(ticker);
   if (hit) return hit;
 
-  const pending = gate(() => dailyBars(ticker, CHART_RANGE))
+  const pending = gate(() => chartBars(ticker, CHART_RANGE))
     .then((raw) => {
       const bars = cleanBars(raw);
       const run = runUtBot(bars);

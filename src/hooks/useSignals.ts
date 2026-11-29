@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { fetchReading, peekReading } from '../lib/signals';
-import { instrumentByTicker } from '../lib/market';
 import { isUnknownTicker } from '../lib/yahooCandles';
 import type { SecurityWithQuote } from '../types';
 
@@ -68,8 +67,7 @@ export function useSignals(rows: SecurityWithQuote[], enabled: boolean): Signals
     let unavailable = 0;
     for (const row of rows) {
       if (peekReading(row.ticker) !== undefined) continue;
-      // Yahoo's gaps are filled from Upstox (lib/signals); only a row neither carries is unavailable.
-      if (isUnknownTicker(row.ticker) && !instrumentByTicker.has(row.ticker)) unavailable++;
+      if (isUnknownTicker(row.ticker)) unavailable++;
       else missing.push(row);
     }
 

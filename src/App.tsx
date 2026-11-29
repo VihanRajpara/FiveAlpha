@@ -1063,7 +1063,7 @@ export default function App({
             className="subbar-note"
             title={[
               signals.unavailable > 0 &&
-                `${signals.unavailable.toLocaleString('en-IN')} have no chart on Yahoo or Upstox. That is an answer, not a fault, and it is not asked again today.`,
+                `${signals.unavailable.toLocaleString('en-IN')} have no signal from Yahoo — mostly NSE Emerge and BSE-only scrips. Their charts open from Upstox. That is an answer, not a fault, and it is not asked again today.`,
               signals.failed > 0 &&
                 `${signals.failed.toLocaleString('en-IN')} errored and are not cached, so sorting again asks for them.`,
             ]

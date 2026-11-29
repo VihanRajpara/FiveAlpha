@@ -25,7 +25,7 @@ Open http://localhost:5173. It needs a Supabase project with the functions deplo
 | Prices | Upstox market quotes (`upstox-quotes` function) | On load and once a minute in the session, 500 instruments a request, with the exchange's own print time. Nothing stores them. |
 | Live prices | Upstox Market Data Feed V3 (`upstox-feed` function + a WebSocket) | While the market is open and the tab visible. Up to 5,000 instruments (everything on NSE first), ticks applied every 2 s; the ~1,100 BSE-only rows past that ride the minute read. |
 | Market cap, ROCE | Upstox fundamentals (`sync-fundamentals`) | Hourly, per ISIN, into `metrics`. Market cap also sets the cap band by SEBI's rank rule (1–100 large, 101–250 mid, 251–500 small). |
-| History, RSI, signals | Yahoo Finance `v8/finance/chart`, `spark`; Upstox's public history where Yahoo has no symbol | Fetched live, never stored. Upstox's daily bars need no token and are split-adjusted like Yahoo's, so NSE Emerge and BSE-only rows get charts and signals too. |
+| History, RSI, signals | Yahoo Finance `v8/finance/chart`, `spark`; Upstox's public history where Yahoo has no symbol | Fetched live, never stored. Upstox's daily bars need no token and are split-adjusted like Yahoo's, so NSE Emerge and BSE-only rows get charts too. The chart only: Upstox allows 2,000 history requests per 30 minutes per caller, too few for the table's whole-list signal sweep. |
 | Company fundamentals | screener.in company pages | The stock sheet's detail, scraped live. |
 
 Where a company trades on both exchanges the NSE book is quoted — it is the more liquid of the two.
