@@ -62,8 +62,7 @@ export function IndexList({
   quotesLoaded,
   search,
   scope,
-  onScope,
-  counts,
+  tileFiltered,
 }: {
   indices: MarketIndex[];
   quotes: Map<string, Quote>;
@@ -71,8 +70,8 @@ export function IndexList({
   quotesLoaded: boolean;
   search: string;
   scope: IndexScope;
-  onScope: (scope: IndexScope) => void;
-  counts: Record<IndexScope, number>;
+  /** A breadth tile is cutting the list, so an empty one says how to undo it. */
+  tileFiltered: boolean;
 }) {
   const [sort, setSort] = useState<{ id: Col; desc: boolean }>({
     id: 'symbol',
@@ -111,33 +110,25 @@ export function IndexList({
 
   return (
     <section className="report idx" aria-label="Indices">
-      <div className="idx-bar">
-        <div className="segmented" role="group" aria-label="Which indices">
-          <button
-            type="button"
-            data-active={scope === 'main'}
-            onClick={() => onScope('main')}
-            title="Indices with futures and options: NIFTY, BANKNIFTY, FINNIFTY, MIDCPNIFTY, SENSEX and the like"
-          >
-            Main <span className="num idx-count">{counts.main}</span>
-          </button>
-          <button type="button" data-active={scope === 'all'} onClick={() => onScope('all')}>
-            All <span className="num idx-count">{counts.all}</span>
-          </button>
-        </div>
-      </div>
-
       {loading ? (
         <ListSkeleton caption="Reading the index list…" />
       ) : rows.length === 0 ? (
         <div className="center-msg report-empty">
-          <strong>{search.trim() ? `Nothing matches “${search.trim()}”` : 'No indices yet'}</strong>
+          <strong>
+            {search.trim()
+              ? `Nothing matches “${search.trim()}”`
+              : tileFiltered
+                ? 'No indices in this group'
+                : 'No indices yet'}
+          </strong>
           <span>
             {search.trim()
               ? scope === 'main'
                 ? 'Search covers the main indices. Switch to All to search every index.'
                 : 'Search by symbol or name, like BANKNIFTY or Nifty Auto.'
-              : 'The list arrives with the daily sync of the Upstox instrument list.'}
+              : tileFiltered
+                ? 'Click the highlighted figure above again to show every index.'
+                : 'The list arrives with the daily sync of the Upstox instrument list.'}
           </span>
         </div>
       ) : (

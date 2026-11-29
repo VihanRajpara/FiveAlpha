@@ -1571,13 +1571,8 @@ body {
 
 /* One table, as the Screener's: the same head, cells, badges and chips, but
    rows in flow rather than virtualised — 214 is the whole list. Opens on the
-   ten indices with futures and options. */
-.idx-bar {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-3);
-}
-
+   ten indices with futures and options; Main | All sits in the screen bar and
+   the breadth panel above counts what it shows. */
 .idx-count {
   margin-left: var(--sp-1);
   color: var(--on-surface-faint);

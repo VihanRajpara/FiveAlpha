@@ -38,8 +38,8 @@ import { setActiveList, toggleWatch } from './lib/watchlist';
 import { DUR, reducedMotion } from './lib/motion';
 import { formatAge, formatIstDateTime, isMarketOpen } from './lib/format';
 import { UNCLASSIFIED } from './lib/classification';
-import { compareSeries, describeSeries } from './lib/market';
-import type { CapBand, SecurityWithQuote } from './types';
+import { compareSeries, describeSeries, type MarketIndex } from './lib/market';
+import type { CapBand, Quote, SecurityWithQuote } from './types';
 import { Icon } from './components/Icon';
 import { IndexList, type IndexScope } from './components/IndexList';
 
@@ -245,6 +245,28 @@ const BREADTH_MATCH: Record<BreadthKey, (row: SecurityWithQuote) => boolean> = {
 };
 
 /**
+ * The same six buckets for an index. Its signal is stored with it (read
+ * overnight), so the Buy and Sell tiles count every index, not a read so far.
+ */
+const INDEX_MATCH: Record<BreadthKey, (index: MarketIndex, quote: Quote | undefined) => boolean> = {
+  up: (_, q) => (q?.change ?? 0) > 0,
+  down: (_, q) => (q?.change ?? 0) < 0,
+  flat: (_, q) => q?.change === 0,
+  priced: (_, q) => q?.change != null,
+  buy: (i) => i.reading?.signal?.side === 'BUY',
+  sell: (i) => i.reading?.signal?.side === 'SELL',
+};
+
+const INDEX_TITLE: Record<BreadthKey, string> = {
+  up: 'Indices up on the day',
+  down: 'Indices down on the day',
+  flat: 'Indices that closed flat',
+  priced: 'Indices carrying a price at all',
+  buy: "Indices whose latest UT Bot flip is a BUY, read overnight from Upstox's daily bars",
+  sell: "Indices whose latest UT Bot flip is a SELL, read overnight from Upstox's daily bars",
+};
+
+/**
  * A breadth figure that glides to its new value instead of jumping.
  *
  * The counts move in steps of hundreds as quote batches land, and a figure
@@ -415,7 +437,10 @@ export default function App({
   const pageView = reportView || indexView;
   // Opens on the indices with futures and options; All is the whole list.
   const [indexScope, setIndexScope] = useState<IndexScope>('main');
-  const shownIndices = useMemo(() => {
+  // The breadth tile picked on the Indices page — its own, so a Buy picked on
+  // the Screener does not carry across (or start a chart read from here).
+  const [indexTile, setIndexTile] = useState<BreadthKey | null>(null);
+  const scopedIndices = useMemo(() => {
     const q = search.trim().toLowerCase();
     return indices.filter(
       (i) =>
@@ -423,6 +448,21 @@ export default function App({
         (!q || i.name.toLowerCase().includes(q) || (i.symbol ?? '').toLowerCase().includes(q)),
     );
   }, [indices, search, indexScope]);
+  // Counted before the tile cuts the list, as the Screener's are.
+  const indexBreadth = useMemo(() => {
+    const count: Record<BreadthKey, number> = { up: 0, down: 0, flat: 0, priced: 0, buy: 0, sell: 0 };
+    let read = 0;
+    for (const i of scopedIndices) {
+      const q = quotes.get(i.key);
+      for (const tile of BREADTH_TILES) if (INDEX_MATCH[tile.key](i, q)) count[tile.key]++;
+      if (i.reading) read++;
+    }
+    return { ...count, read };
+  }, [scopedIndices, quotes]);
+  const shownIndices = useMemo(
+    () => (indexTile ? scopedIndices.filter((i) => INDEX_MATCH[indexTile](i, quotes.get(i.key))) : scopedIndices),
+    [scopedIndices, indexTile, quotes],
+  );
   const indexCounts = useMemo(
     () => ({ main: indices.filter((i) => i.fno).length, all: indices.length }),
     [indices],
@@ -914,8 +954,14 @@ export default function App({
   // Keep the drawer showing live prices as refreshes land.
   const selectedRow = selected ? joined.find((r) => r.symbol === selected.symbol) ?? selected : null;
 
+  // The summary panel reads whichever page is up: the shares, or the indices.
+  const tiles = indexView ? indexBreadth : breadth;
+  const tileFilter = indexView ? indexTile : breadthFilter;
+  const setTileFilter = indexView ? setIndexTile : setBreadthFilter;
+  const tileBase = indexView ? scopedIndices.length : screened.length;
+
   const pct = (n: number) =>
-    breadth.priced === 0 ? '—' : `${Math.round((n / breadth.priced) * 100)}% of priced`;
+    tiles.priced === 0 ? '—' : `${Math.round((n / tiles.priced) * 100)}% of priced`;
 
   return (
     <div className="app" data-docked={selectedRow && docked ? '' : undefined}>
@@ -1105,7 +1151,25 @@ export default function App({
       {/* Same slot, because it is the same job: the thing that decides what the
           table underneath is showing. A screen in one section, a list in the
           other. */}
-      {indexView ? null : watchlistView ? (
+      {indexView ? (
+        <div className="screenbar">
+          <div className="screenbar-row">
+            <div className="segmented" role="group" aria-label="Which indices">
+              <button
+                type="button"
+                data-active={indexScope === 'main'}
+                onClick={() => setIndexScope('main')}
+                title="Indices with futures and options: NIFTY, BANKNIFTY, FINNIFTY, MIDCPNIFTY, SENSEX and the like"
+              >
+                Main <span className="num idx-count">{indexCounts.main}</span>
+              </button>
+              <button type="button" data-active={indexScope === 'all'} onClick={() => setIndexScope('all')}>
+                All <span className="num idx-count">{indexCounts.all}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : watchlistView ? (
         <WatchlistBar shown={visible.length} pane={wlPane} onPane={setWlPane} />
       ) : (
         <ScreenBar
@@ -1120,27 +1184,29 @@ export default function App({
       {/* Breadth across whatever the current filter selects — the closest thing
           this dataset has to a market summary. The report page states its own,
           per list, and has no table for these to filter. */}
-      {!pageView && (
+      {!reportView && (
       <section className="summary" aria-label="Market breadth">
         {BREADTH_TILES.map((tile, i) => {
-          const value = breadth[tile.key];
+          const value = tiles[tile.key];
           const sub = tile.signal
-            ? breadth.read === 0
-              ? 'click to read charts'
-              : `of ${breadth.read.toLocaleString('en-IN')} read`
+            ? tiles.read === 0
+              ? indexView
+                ? 'none read yet'
+                : 'click to read charts'
+              : `of ${tiles.read.toLocaleString('en-IN')} read`
             : tile.key === 'priced'
-              ? `of ${screened.length.toLocaleString('en-IN')} shown`
+              ? `of ${tileBase.toLocaleString('en-IN')} shown`
               : pct(value);
           return (
             <button
               key={tile.key}
               type="button"
-              className={`stat${breadthFilter === tile.key ? ' active' : ''}`}
+              className={`stat${tileFilter === tile.key ? ' active' : ''}`}
               // Its place in the entrance stagger — see `.stat` in index.css.
               style={{ '--i': i } as React.CSSProperties}
-              aria-pressed={breadthFilter === tile.key}
-              title={`${tile.title}. Click to show only these.`}
-              onClick={() => setBreadthFilter((f) => (f === tile.key ? null : tile.key))}
+              aria-pressed={tileFilter === tile.key}
+              title={`${indexView ? INDEX_TITLE[tile.key] : tile.title}. Click to show only these.`}
+              onClick={() => setTileFilter((f) => (f === tile.key ? null : tile.key))}
             >
               <div className="stat-label">{tile.label}</div>
               <div className={`stat-value num ${tile.tone}`}>
@@ -1157,7 +1223,7 @@ export default function App({
           className="breadth-bar"
           aria-hidden
           style={
-            { '--b-up': breadth.up, '--b-flat': breadth.flat, '--b-down': breadth.down } as React.CSSProperties
+            { '--b-up': tiles.up, '--b-flat': tiles.flat, '--b-down': tiles.down } as React.CSSProperties
           }
         >
           <span className="b-up" />
@@ -1192,8 +1258,7 @@ export default function App({
           quotesLoaded={quotesLoaded}
           search={search}
           scope={indexScope}
-          onScope={setIndexScope}
-          counts={indexCounts}
+          tileFiltered={indexTile !== null}
         />
       ) : (
       <main className="content">
