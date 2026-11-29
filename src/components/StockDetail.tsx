@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import { CAP_LABEL } from '../lib/classification';
 import { formatDate, formatPercent, formatPrice, formatVolume } from '../lib/format';
-import type { ChartRange, Classification, Quote, Security } from '../types';
+import type { Classification, Quote, Security } from '../types';
 import { useSignal } from '../hooks/useSignal';
 import { useFocusTrap } from '../hooks/useFocusTrap';
 import { useClosing } from '../hooks/useClosing';
@@ -17,6 +17,7 @@ import {
   fetchChartSeries,
   windowChart,
   type ChartData,
+  type ChartInterval,
   MAPO_LOW,
   MAPO_MID,
   SIGNAL_RANGE_LABEL,
@@ -33,12 +34,36 @@ import { DUR, EASE_OUT, reducedMotion } from '../lib/motion';
 import { Icon } from './Icon';
 import { displaySymbol, isIndexKey } from '../lib/market';
 
-const RANGES: ChartRange[] = ['1mo', '6mo', '1y', '5y'];
-const RANGE_LABEL: Record<ChartRange, string> = {
+type Period = '1d' | '5d' | '1mo' | '3mo' | '6mo' | '1y' | '5y';
+const PERIOD_LABEL: Record<Period, string> = {
+  '1d': '1D',
+  '5d': '5D',
   '1mo': '1M',
+  '3mo': '3M',
   '6mo': '6M',
   '1y': '1Y',
   '5y': '5Y',
+};
+
+/**
+ * Candle sizes, for an index. Shares stay daily: their history is Yahoo's,
+ * which has no intraday bars worth drawing for most of the list.
+ */
+const CANDLES: { id: ChartInterval; label: string }[] = [
+  { id: '15m', label: '15 min' },
+  { id: '1h', label: 'Hourly' },
+  { id: '1d', label: 'Daily' },
+];
+
+/**
+ * The periods each candle size offers, and the one it opens on. Fifteen-minute
+ * bars go back a month and hourly ones a quarter (one Upstox request each).
+ * Each opens where its candles are readable: about 125 of 15 minutes, 150 hourly.
+ */
+const PERIODS: Record<ChartInterval, { list: Period[]; start: Period }> = {
+  '15m': { list: ['1d', '5d', '1mo'], start: '5d' },
+  '1h': { list: ['5d', '1mo', '3mo'], start: '1mo' },
+  '1d': { list: ['1mo', '6mo', '1y', '5y'], start: '1y' },
 };
 
 /**
@@ -218,7 +243,12 @@ interface Props {
 
 export function StockDetail({ security, quote, cls, onClose, docked = false }: Props) {
   const index = isIndexKey(security.symbol);
-  const [range, setRange] = useState<ChartRange>('1y');
+  const [range, setRange] = useState<Period>('1y');
+  // Kept while you move between indices, so two can be compared at 15 minutes;
+  // a share is always daily.
+  const [candle, setCandle] = useState<ChartInterval>('1d');
+  const size: ChartInterval = index ? candle : '1d';
+  const period = PERIODS[size].list.includes(range) ? range : PERIODS[size].start;
   const [series, setSeries] = useState<ChartData | null>(null);
   /**
    * Which studies are drawn. Both on by default: they are the two rules this
@@ -264,6 +294,10 @@ export function StockDetail({ security, quote, cls, onClose, docked = false }: P
   useEffect(() => setFull(false), [security.symbol]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  /** The intraday series, beside the daily one: the day's figures stay daily. */
+  const [intraday, setIntraday] = useState<{ id: string; data: ChartData | null; error: string | null } | null>(
+    null,
+  );
 
   const drawerRef = useRef<HTMLElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
@@ -388,6 +422,27 @@ export function StockDetail({ security, quote, cls, onClose, docked = false }: P
     };
   }, [security.ticker]);
 
+  useEffect(() => {
+    if (size === '1d') return;
+    let cancelled = false;
+    const id = `${security.ticker}@${size}`;
+    setIntraday({ id, data: null, error: null });
+    fetchChartSeries(security.ticker, size)
+      .then((data) => !cancelled && setIntraday({ id, data, error: null }))
+      .catch((err: unknown) => {
+        if (!cancelled) setIntraday({ id, data: null, error: err instanceof Error ? err.message : String(err) });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [security.ticker, size]);
+
+  // What the chart draws: the daily series, or the intraday one once it is in.
+  const live = size === '1d' ? null : intraday?.id === `${security.ticker}@${size}` ? intraday : null;
+  const chartData = size === '1d' ? series : live?.data ?? null;
+  const chartLoading = size === '1d' ? loading : !live?.data && !live?.error;
+  const chartError = size === '1d' ? error : live?.error ?? null;
+
   /**
    * The chart and its controls, in the panel or over the whole page.
    *
@@ -443,8 +498,8 @@ export function StockDetail({ security, quote, cls, onClose, docked = false }: P
   };
 
   const shown = useMemo(
-    () => (series ? windowChart(series, range) : null),
-    [series, range],
+    () => (chartData ? windowChart(chartData, period) : null),
+    [chartData, period],
   );
   const candles = shown?.bars ?? [];
 
@@ -452,11 +507,13 @@ export function StockDetail({ security, quote, cls, onClose, docked = false }: P
   const positive = (change ?? 0) >= 0;
   const trendClass = change === null ? '' : positive ? 'up' : 'down';
 
-  const last = candles.length > 0 ? candles[candles.length - 1] : null;
+  const end = candles.length > 0 ? candles[candles.length - 1] : null;
   const windowReturn =
-    candles.length > 1 && candles[0].close && last?.close
-      ? ((last.close - candles[0].close) / candles[0].close) * 100
+    candles.length > 1 && candles[0].close && end?.close
+      ? ((end.close - candles[0].close) / candles[0].close) * 100
       : null;
+  // The day's range and volume: the daily series' last bar, whatever the chart shows.
+  const last = series?.bars.at(-1) ?? null;
 
   return (
     <>
@@ -545,16 +602,18 @@ export function StockDetail({ security, quote, cls, onClose, docked = false }: P
 
           {chartStage(
             <>
-              {loading ? (
+              {chartLoading ? (
             // The chart's own footprint, so nothing below it jumps when the
             // candles land.
             <div className="chart-loading" role="status">
               <div className="spinner" aria-hidden />
-              Loading {RANGE_LABEL[range]} history…
+              {size === '1d'
+                ? `Loading ${PERIOD_LABEL[period]} history…`
+                : `Loading ${CANDLES.find((c) => c.id === size)?.label.toLowerCase()} candles…`}
             </div>
-          ) : error ? (
+          ) : chartError ? (
             <div className="center-msg" style={{ padding: '48px 12px' }}>
-              Couldn’t load history — {error}
+              Couldn’t load history — {chartError}
             </div>
           ) : (
             shown && (
@@ -565,7 +624,7 @@ export function StockDetail({ security, quote, cls, onClose, docked = false }: P
                 flips={shown.flips}
                 showStop={showStop}
                 showMapo={showMapo}
-                showVolume={showVolume}
+                showVolume={showVolume && !index}
                 full={full}
                 onToggleFull={() => setFull((v) => !v)}
               />
@@ -573,10 +632,27 @@ export function StockDetail({ security, quote, cls, onClose, docked = false }: P
           )}
 
           <div className="range-row">
-            <div className="segmented">
-              {RANGES.map((r) => (
-                <button key={r} data-active={r === range} onClick={() => setRange(r)}>
-                  {RANGE_LABEL[r]}
+            {index && (
+              <div className="segmented" role="group" aria-label="Candle size">
+                {CANDLES.map((c) => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    data-active={c.id === size}
+                    onClick={() => {
+                      setCandle(c.id);
+                      setRange(PERIODS[c.id].start);
+                    }}
+                  >
+                    {c.label}
+                  </button>
+                ))}
+              </div>
+            )}
+            <div className="segmented" role="group" aria-label="Period">
+              {PERIODS[size].list.map((r) => (
+                <button key={r} type="button" data-active={r === period} onClick={() => setRange(r)}>
+                  {PERIOD_LABEL[r]}
                 </button>
               ))}
             </div>
@@ -604,7 +680,9 @@ export function StockDetail({ security, quote, cls, onClose, docked = false }: P
                 <i className="key-mapo" /> MAPO
               </button>
               {/* Volume is a layer like the other two, so it is dismissed like
-                  them rather than being the one thing you cannot turn off. */}
+                  them rather than being the one thing you cannot turn off.
+                  Not offered on an index, which has no volume of its own. */}
+              {!index && (
               <button
                 type="button"
                 className="study"
@@ -614,11 +692,12 @@ export function StockDetail({ security, quote, cls, onClose, docked = false }: P
               >
                 <i className="key-vol" /> Vol
               </button>
+              )}
             </div>
             {windowReturn !== null && (
               <span className={`range-return num ${windowReturn >= 0 ? 'up' : 'down'}`}>
                 {formatPercent(windowReturn)}
-                <span className="range-over"> over {RANGE_LABEL[range]}</span>
+                <span className="range-over"> over {PERIOD_LABEL[period]}</span>
               </span>
             )}
               </div>

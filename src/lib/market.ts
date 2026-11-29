@@ -185,23 +185,28 @@ async function upstoxCandles(url: string): Promise<UpstoxCandle[]> {
   return ((await res.json()) as { data?: { candles?: UpstoxCandle[] } }).data?.candles ?? [];
 }
 
+/** A candle size on Upstox's history paths. */
+export type UpstoxStep = 'days/1' | 'hours/1' | 'minutes/15';
+
 /**
- * Daily bars from Upstox, oldest first, up to and including today's forming bar
- * in the session — the same shape Yahoo's chart gives, and like Yahoo's,
- * adjusted for splits and bonuses (RELIANCE's Oct 2024 bonus matches to the
- * paisa). Public, no token, CORS open: the browser asks Upstox directly.
+ * Bars from Upstox since `from`, oldest first, up to and including today's
+ * forming bar in the session — the same shape Yahoo's chart gives, and like
+ * Yahoo's, adjusted for splits and bonuses (RELIANCE's Oct 2024 bonus matches
+ * to the paisa). Public, no token, CORS open: the browser asks Upstox directly.
+ *
+ * A daily bar is dated `2026-11-27`; an intraday one keeps its IST wall-clock
+ * start, `2026-11-27T09:15`. One request returns at most a decade of days, a
+ * quarter of hours or a month of 15-minute bars, back to 2022 for the last two.
  */
-export async function fetchUpstoxBars(key: string, years: number): Promise<Candle[]> {
-  const to = new Date();
-  const from = new Date(to);
-  from.setFullYear(to.getFullYear() - years);
+export async function fetchUpstoxBars(key: string, from: Date, step: UpstoxStep = 'days/1'): Promise<Candle[]> {
   const k = encodeURIComponent(key);
   const [past, today] = await Promise.all([
-    upstoxCandles(`${UPSTOX_HISTORY}/${k}/days/1/${istDate(to)}/${istDate(from)}`),
-    upstoxCandles(`${UPSTOX_HISTORY}/intraday/${k}/days/1`).catch(() => []),
+    upstoxCandles(`${UPSTOX_HISTORY}/${k}/${step}/${istDate(new Date())}/${istDate(from)}`),
+    upstoxCandles(`${UPSTOX_HISTORY}/intraday/${k}/${step}`).catch(() => []),
   ]);
+  const stamp = step === 'days/1' ? 10 : 16;
   const bars = [...past, ...today]
-    .map(([time, open, high, low, close, volume]) => ({ date: time.slice(0, 10), open, high, low, close, volume }))
+    .map(([time, open, high, low, close, volume]) => ({ date: time.slice(0, stamp), open, high, low, close, volume }))
     .sort((a, b) => a.date.localeCompare(b.date));
   // Intraday's bar can repeat history's last one; the later (fuller) copy wins.
   return bars.filter((b, i) => bars[i + 1]?.date !== b.date);

@@ -118,4 +118,19 @@ assert.deepEqual(
 );
 await assert.rejects(fetchChartSeries('NOKEY.NS'), /Yahoo/, 'with no Upstox key, Yahoo’s answer stands');
 
+// An index's 15-minute candles: Upstox's minute path, IST time kept, oldest first.
+const tick = (t, c) => [`${t}:00+05:30`, c - 1, c + 1, c - 2, c, 0, 0];
+globalThis.fetch = async (url) => {
+  url = String(url);
+  if (!url.includes('/minutes/15')) throw new Error(`unexpected fetch ${url}`);
+  if (url.includes('/intraday/')) return reply([tick('2026-11-27T09:30', 12), tick('2026-11-27T09:15', 11)]);
+  return reply([tick('2026-11-26T15:15', 10)]);
+};
+const fifteen = await fetchChartSeries('NSE_INDEX|Nifty Bank', '15m');
+assert.deepEqual(
+  fifteen.bars.map((b) => b.date),
+  ['2026-11-26T15:15', '2026-11-27T09:15', '2026-11-27T09:30'],
+  '15-minute bars keep their IST time, oldest first',
+);
+
 console.log('prices: decoder, merge, cap bands and chart fallback ok');

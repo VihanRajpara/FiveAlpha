@@ -72,9 +72,12 @@ interface Props extends ChartSeries {
   onToggleFull: () => void;
 }
 
-/** Bars are dated `yyyy-mm-dd`; the library wants seconds. Parsed as UTC noon so
- *  no timezone can round a session onto the day before. */
-const asTime = (iso: string) => (Date.parse(`${iso}T12:00:00Z`) / 1000) as UTCTimestamp;
+/** Daily bars are dated `yyyy-mm-dd`; the library wants seconds. Parsed as UTC noon
+ *  so no timezone can round a session onto the day before. An intraday bar
+ *  (`yyyy-mm-ddThh:mm`, IST) is read as if it were UTC, because the library
+ *  prints times in UTC: so the axis reads 09:15 for the open wherever you are. */
+const asTime = (iso: string) =>
+  (Date.parse(iso.length > 10 ? `${iso}:00Z` : `${iso}T12:00:00Z`) / 1000) as UTCTimestamp;
 
 /**
  * The design system, handed to a canvas.
@@ -434,6 +437,8 @@ export function CandleChart({
       });
     }
 
+    // Hours on the axis for intraday bars, dates alone for daily ones.
+    api.applyOptions({ timeScale: { timeVisible: (bars[0]?.date.length ?? 0) > 10 } });
     api.timeScale().fitContent();
   }, [bars, flips, showVolume]);
 
@@ -469,10 +474,22 @@ export function CandleChart({
       );
     };
 
-    place();
+    // Again a frame later: the price scale rescales to new bars on its next
+    // paint, so a flag placed now is measured against the old one, which after
+    // a jump from daily to hourly put the early flags under the plot.
+    let frame = 0;
+    const settle = () => {
+      place();
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(place);
+    };
+    settle();
     const ts = api.timeScale();
-    ts.subscribeVisibleLogicalRangeChange(place);
-    return () => ts.unsubscribeVisibleLogicalRangeChange(place);
+    ts.subscribeVisibleLogicalRangeChange(settle);
+    return () => {
+      cancelAnimationFrame(frame);
+      ts.unsubscribeVisibleLogicalRangeChange(settle);
+    };
   }, [flips, bars, showMapo, log]);
 
   useEffect(() => {
@@ -657,7 +674,7 @@ export function CandleChart({
           candles it is describing. */}
       {shown && (
         <div className="chart-read">
-          <span className="chart-read-date">{shown.bar.date}</span>
+          <span className="chart-read-date">{shown.bar.date.replace('T', ' ')}</span>
           {(['open', 'high', 'low', 'close'] as const).map((k) => (
             <span key={k}>
               <em>{k[0].toUpperCase()}</em>

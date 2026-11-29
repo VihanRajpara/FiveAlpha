@@ -168,6 +168,18 @@ assert.notDeepEqual(
 // An unknown range must not silently return an empty chart.
 assert.equal(windowChart(data, 'nonsense').bars.length, bars.length);
 
+// Intraday windows count sessions, not bars: 1D is the last session from its open.
+const session = (d) =>
+  ['09:15', '09:30', '09:45'].map((t) => ({ date: `${d}T${t}`, open: 1, high: 2, low: 1, close: 1.5, volume: 0 }));
+const ibars = [...session('2026-11-25'), ...session('2026-11-26'), ...session('2026-11-27')];
+const idata = { bars: ibars, stop: ibars.map(() => null), mapo: ibars.map(() => null), flips: [] };
+assert.deepEqual(
+  windowChart(idata, '1d').bars.map((b) => b.date),
+  session('2026-11-27').map((b) => b.date),
+  '1D of 15-minute bars is the last session, from 09:15',
+);
+assert.equal(windowChart(idata, '5d').bars.length, ibars.length, 'a window past the history is all of it');
+
 console.log(
   `chart series OK — mapoSeries agrees with mapo to 1e-9 over ${N} bars, ` +
     `stops align with the ATR, ${flips.length} flips land on real bars, windows stay in step`,

@@ -1,7 +1,7 @@
 import type { Candle } from '../types';
 import { dayCache } from './dayCache';
 import { createGate, isMarketOpen } from './format';
-import { instrumentByTicker, fetchUpstoxBars, storedReadings } from './market';
+import { instrumentByTicker, fetchUpstoxBars, storedReadings, type UpstoxStep } from './market';
 import { fetchYahooBars, isUnknownTicker } from './yahooCandles';
 import {
   cleanBars,
@@ -348,17 +348,39 @@ const store = dayCache<Reading>('utbot-v2', {
  * hundred Yahoo-missing rows would get the person's own address shut out.
  */
 async function chartBars(ticker: string, range: string): Promise<Candle[]> {
+  const from = monthsAgo(parseInt(range, 10) * 12);
   // A row the server read from Upstox: draw the same book its reading came from.
   const stored = instrumentByTicker.get(ticker);
-  if (stored && storedReadings.has(ticker)) return fetchUpstoxBars(stored, parseInt(range, 10));
+  if (stored && storedReadings.has(ticker)) return fetchUpstoxBars(stored, from);
   try {
     return await fetchYahooBars(ticker, range, INTERVAL);
   } catch (err) {
     const key = instrumentByTicker.get(ticker);
     if (!key || !isUnknownTicker(ticker)) throw err;
-    return fetchUpstoxBars(key, parseInt(range, 10));
+    return fetchUpstoxBars(key, from);
   }
 }
+
+/** A day inside `n` months back, so the span stays within what one request may ask for. */
+function monthsAgo(n: number): Date {
+  const d = new Date();
+  d.setMonth(d.getMonth() - n);
+  d.setDate(d.getDate() + 1);
+  return d;
+}
+
+/** The chart's candle size. The intraday two are for indices, from Upstox. */
+export type ChartInterval = '1d' | '1h' | '15m';
+
+/**
+ * How far back each intraday size reads: all one Upstox request returns, a
+ * quarter of hourly bars (~420) and a month of 15-minute ones (~480). Enough to
+ * warm both studies before the window shown, as five years does for the daily.
+ */
+const INTRADAY: Record<Exclude<ChartInterval, '1d'>, { step: UpstoxStep; months: number }> = {
+  '1h': { step: 'hours/1', months: 3 },
+  '15m': { step: 'minutes/15', months: 1 },
+};
 
 const gate = createGate(8);
 const inflight = new Map<string, Promise<Reading>>();
@@ -437,9 +459,16 @@ export interface ChartData {
   flips: Flip[];
 }
 
-/** Trading days per display window. `null` means the whole history. */
+/**
+ * Trading sessions per display window. `null` means the whole history. Sessions
+ * rather than bars, so one rule windows every candle size: a daily bar is a
+ * session, and an intraday window starts at a session's open.
+ */
 export const CHART_WINDOW: Record<string, number | null> = {
+  '1d': 1,
+  '5d': 5,
   '1mo': 22,
+  '3mo': 63,
   '6mo': 126,
   '1y': 252,
   '5y': null,
@@ -460,14 +489,20 @@ const chartInflight = new Map<string, Promise<ChartData>>();
  * is deliberately not the `store` above, which holds a reading for every ticker
  * in the table and would grow by a thousand bars each if it held these.
  */
-export function fetchChartSeries(ticker: string): Promise<ChartData> {
-  const cached = chartStore.get(ticker);
+export function fetchChartSeries(ticker: string, interval: ChartInterval = '1d'): Promise<ChartData> {
+  const id = interval === '1d' ? ticker : `${ticker}@${interval}`;
+  const cached = chartStore.get(id);
   if (cached) return Promise.resolve(cached);
 
-  const hit = chartInflight.get(ticker);
+  const hit = chartInflight.get(id);
   if (hit) return hit;
 
-  const pending = gate(() => chartBars(ticker, CHART_RANGE))
+  const intraday = interval === '1d' ? null : INTRADAY[interval];
+  const pending = gate(() =>
+    intraday
+      ? fetchUpstoxBars(instrumentByTicker.get(ticker) ?? ticker, monthsAgo(intraday.months), intraday.step)
+      : chartBars(ticker, CHART_RANGE),
+  )
     .then((raw) => {
       const bars = cleanBars(raw);
       const run = runUtBot(bars);
@@ -477,24 +512,33 @@ export function fetchChartSeries(ticker: string): Promise<ChartData> {
         flips: run.flips,
         mapo: mapoSeries(bars.map((b) => b.close as number)),
       };
-      chartStore.set(ticker, data);
-      chartInflight.delete(ticker);
+      chartStore.set(id, data);
+      chartInflight.delete(id);
       return data;
     })
     .catch((err) => {
-      chartInflight.delete(ticker);
+      chartInflight.delete(id);
       throw err;
     });
 
-  chartInflight.set(ticker, pending);
+  chartInflight.set(id, pending);
   return pending;
 }
 
 /** The tail of a computed series — the display window, studies already warm. */
 export function windowChart(data: ChartData, range: string): ChartData {
   const take = CHART_WINDOW[range] ?? null;
-  if (take === null || take >= data.bars.length) return data;
-  const from = data.bars.length - take;
+  if (take === null) return data;
+  // Back from the end to the first bar of the `take`-th session.
+  let from = data.bars.length;
+  for (let seen = 0, day = ''; from > 0; from--) {
+    const d = data.bars[from - 1].date.slice(0, 10);
+    if (d === day) continue;
+    if (seen === take) break;
+    seen++;
+    day = d;
+  }
+  if (from === 0) return data;
   // By index for the aligned series, by date for the flips — their `index`
   // points into the full history and would be meaningless after a slice.
   const firstDate = data.bars[from].date;
