@@ -525,6 +525,31 @@ export default function App({
   );
 
   /**
+   * The indices as rows a watchlist, an alert and the sheet can hold: keyed by
+   * their Upstox key, which is also their ticker (see `loadIndices`). Never in
+   * the Screener, which is for companies.
+   */
+  const indexRows = useMemo<SecurityWithQuote[]>(
+    () =>
+      indices.map((i) => ({
+        symbol: i.key,
+        name: i.name,
+        series: 'INDEX',
+        isin: '',
+        marketLot: null,
+        exchanges: [i.exchange],
+        ticker: i.key,
+        bseCode: null,
+        fno: i.fno,
+        quote: quotes.get(i.key),
+        cls: { fno: i.fno, capBand: null },
+      })),
+    [indices, quotes],
+  );
+  /** Shares and indices: everything a symbol on a watchlist can name. */
+  const listed = useMemo(() => [...joined, ...indexRows], [joined, indexRows]);
+
+  /**
    * The rows by symbol, for the lookups that are not a filter.
    *
    * A watchlist is a list of symbols with no rows attached, so every list the
@@ -532,7 +557,7 @@ export default function App({
    * time. Over nine thousand rows and several lists that is a scan per symbol
    * without this.
    */
-  const bySymbol = useMemo(() => new Map(joined.map((row) => [row.symbol, row])), [joined]);
+  const bySymbol = useMemo(() => new Map(listed.map((row) => [row.symbol, row])), [listed]);
 
   /**
    * Everything the exchange filter admits, before the other filters run.
@@ -589,8 +614,8 @@ export default function App({
    * losing something the user put there.
    */
   const universe = useMemo(
-    () => (watchlistView ? joined.filter((row) => watched.has(row.symbol)) : exchangeRows),
-    [watchlistView, joined, watched, exchangeRows],
+    () => (watchlistView ? listed.filter((row) => watched.has(row.symbol)) : exchangeRows),
+    [watchlistView, listed, watched, exchangeRows],
   );
 
   const rows = useMemo(() => {
@@ -952,7 +977,7 @@ export default function App({
   const missingTable = /schema cache|PGRST205/i.test(error ?? '');
 
   // Keep the drawer showing live prices as refreshes land.
-  const selectedRow = selected ? joined.find((r) => r.symbol === selected.symbol) ?? selected : null;
+  const selectedRow = selected ? bySymbol.get(selected.symbol) ?? selected : null;
 
   // The summary panel reads whichever page is up: the shares, or the indices.
   const tiles = indexView ? indexBreadth : breadth;
@@ -1030,7 +1055,7 @@ export default function App({
           // `joined` is the whole list, not the filtered view: an alert about a
           // symbol the current filters exclude must still open, and its ticker
           // is what the signal cache the panel reads is keyed on.
-          lookup={(symbol) => joined.find((r) => r.symbol === symbol)}
+          lookup={(symbol) => bySymbol.get(symbol)}
           onOpen={setSelected}
           push={push}
         />
@@ -1259,6 +1284,8 @@ export default function App({
           search={search}
           scope={indexScope}
           tileFiltered={indexTile !== null}
+          selectedKey={selectedRow?.symbol}
+          onSelect={(key) => setSelected(bySymbol.get(key) ?? null)}
         />
       ) : (
       <main className="content">

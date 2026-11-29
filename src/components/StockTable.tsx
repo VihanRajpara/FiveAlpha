@@ -44,6 +44,7 @@ import {
 import type { Classification, SecurityWithQuote } from '../types';
 import { DUR, EASE_OUT, reducedMotion } from '../lib/motion';
 import { Icon, type IconName } from './Icon';
+import { displaySymbol } from '../lib/market';
 
 /**
  * Three layouts, none of which scrolls sideways — a wall of thirteen columns
@@ -200,7 +201,7 @@ function SymbolCell({ row }: { row: SecurityWithQuote }) {
   return (
     <>
       <WatchPicker symbol={row.symbol} />
-      {row.symbol}
+      {displaySymbol(row.symbol)}
       {!row.exchanges.includes('NSE') && <span className="badge exch exch-BSE">BSE</span>}
       {row.series !== 'EQ' && <span className={`badge ${row.series}`}>{row.series}</span>}
     </>

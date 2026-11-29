@@ -6,6 +6,10 @@
 //     everyone rather than for whoever happened to add it.
 //   · **SELL** on a symbol in a `public.watchlists` row → that row's owner only.
 //     A sell is a statement about a position, and positions are private.
+//   · **BUY or SELL** on an index in a watchlist → that row's owner. An index is
+//     never on the screen, so its BUY would otherwise never be told; and it is
+//     a market, not a position. Its bars are Upstox's (indices are listed by
+//     their Upstox key, `NSE_INDEX|Nifty Bank`), the same the Indices page reads.
 //
 // The signal is `latestSignal` from _shared/utbot.ts — the same function, not a
 // transcription of it, that draws the Signal column in the browser. That is the
@@ -30,6 +34,7 @@ import {
   toNseTicker,
 } from '../_shared/upstream.ts';
 import { fetchDailyBars } from '../_shared/yahoo.ts';
+import { fetchUpstoxDailyBars, loadUpstoxToken } from '../_shared/upstox.ts';
 import { fcmSession, sendPush, type FcmSession } from '../_shared/fcm.ts';
 import { latestSignal, UT_BOT } from '../_shared/utbot.ts';
 
@@ -81,6 +86,9 @@ function isMarketOpen(now = new Date()): boolean {
 /** ₹3,180 — the price as the app prints it. */
 const rupees = (value: number): string =>
   `₹${Math.round(value).toLocaleString('en-IN')}`;
+
+/** An index, as a watchlist holds it: its Upstox key. */
+const isIndexKey = (symbol: string): boolean => symbol.includes('_INDEX|');
 
 /** One alert that wants sending, before the ledger has been asked about it. */
 interface Candidate {
@@ -138,9 +146,20 @@ Deno.serve(async (req) => {
     }
 
     let symbols = [...new Set([...screen, ...watchers.keys()])];
-    if (only) symbols = symbols.filter((s) => s === only);
+    if (only) symbols = symbols.filter((s) => s.toUpperCase() === only);
     if (symbols.length === 0) {
       return json({ ok: true, symbols: 0, note: 'nothing on the screen or any watchlist' });
+    }
+
+    // --- the indices: their Upstox token, and the symbol they are shown as ---
+    const indexKeys = symbols.filter(isIndexKey);
+    const indexSymbol = new Map<string, string>();
+    if (indexKeys.length > 0) {
+      await loadUpstoxToken(supabase);
+      const { data } = await supabase.from('indices').select('key, symbol').in('key', indexKeys);
+      for (const r of (data ?? []) as { key: string; symbol: string | null }[]) {
+        if (r.symbol) indexSymbol.set(r.key, r.symbol);
+      }
     }
 
     // --- which Yahoo symbol is that ---------------------------------------
@@ -148,7 +167,7 @@ Deno.serve(async (req) => {
     // charts from (src/lib/market.ts), so the alert and the table agree about
     // which series a row means.
     const tickers = new Map<string, string>();
-    for (const batch of chunk(symbols, 500)) {
+    for (const batch of chunk(symbols.filter((s) => !isIndexKey(s)), 500)) {
       const { data, error } = await supabase
         .from('securities')
         .select('symbol, yahoo_ticker')
@@ -164,11 +183,16 @@ Deno.serve(async (req) => {
     let unreachable = 0;
 
     await mapPool(symbols, CONCURRENCY, async (symbol) => {
-      const ticker = tickers.get(symbol) ?? toNseTicker(symbol);
+      const index = isIndexKey(symbol);
 
       let bars;
       try {
-        bars = await fetchDailyBars(ticker);
+        if (index) {
+          bars = await fetchUpstoxDailyBars(symbol, 2, true);
+          if (!bars) throw new Error('Upstox history');
+        } else {
+          bars = await fetchDailyBars(tickers.get(symbol) ?? toNseTicker(symbol));
+        }
       } catch {
         // A 429 or a stalled request. Nothing is stored either way, so the next
         // run in five minutes asks again — retrying inside one invocation would
@@ -182,8 +206,17 @@ Deno.serve(async (req) => {
       if (!signal || signal.date !== today) return;
 
       const live = signal.provisional ? ' · live, may repaint' : '';
-      const body = `${rupees(signal.price)} · UT Bot flipped today · score ${signal.score}${live}`;
-      const title = `${signal.side} · ${symbol}`;
+      // Index points, not rupees.
+      const price = index ? Math.round(signal.price).toLocaleString('en-IN') : rupees(signal.price);
+      const body = `${price} · UT Bot flipped today · score ${signal.score}${live}`;
+      const title = `${signal.side} · ${index ? indexSymbol.get(symbol) ?? symbol.split('|')[1] : symbol}`;
+
+      if (index) {
+        for (const owner of watchers.get(symbol) ?? []) {
+          candidates.push({ owner, symbol, side: signal.side, signal_date: today, title, body });
+        }
+        return;
+      }
 
       if (signal.side === 'BUY' && screen.has(symbol)) {
         candidates.push({ owner: EVERYONE, symbol, side: 'BUY', signal_date: today, title, body });

@@ -4,6 +4,7 @@ import { createList, toggleInList } from '../lib/watchlist';
 import { PopMenu } from './PopMenu';
 import { DUR, EASE_SPRING, reducedMotion } from '../lib/motion';
 import { Icon } from './Icon';
+import { displaySymbol } from '../lib/market';
 
 /**
  * The star, and the menu of lists behind it.
@@ -80,7 +81,7 @@ export function WatchPicker({ symbol, size = 'sm' }: Props) {
         aria-haspopup="true"
         aria-expanded={open}
         aria-label={
-          watched ? `Change which watchlists hold ${symbol}` : `Save ${symbol} to a watchlist`
+          watched ? `Change which watchlists hold ${displaySymbol(symbol)}` : `Save ${displaySymbol(symbol)} to a watchlist`
         }
         title={`${watched ? 'Saved — click to change' : 'Save to a watchlist'}${
           size === 'lg' ? ' · shortcut: w' : ''
@@ -185,12 +186,12 @@ function WatchMenu({
       rows={lists.length}
       chrome={CHROME_H}
       width={MENU_W}
-      ariaLabel={`Watchlists for ${symbol}`}
+      ariaLabel={`Watchlists for ${displaySymbol(symbol)}`}
       onClose={onClose}
       onKeyDown={onKeyDown}
     >
       <div className="wl-menu-head">
-        Save <b>{symbol}</b> to
+        Save <b>{displaySymbol(symbol)}</b> to
       </div>
 
       {lists.length > 0 && (

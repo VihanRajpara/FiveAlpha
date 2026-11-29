@@ -6,6 +6,7 @@ import { formatGap, peekSignal, signalGapPct } from '../lib/signals';
 import { describePush, type PushResult } from '../lib/push';
 import type { SecurityWithQuote } from '../types';
 import { Icon } from './Icon';
+import { displaySymbol } from '../lib/market';
 
 /**
  * The notifications this account has been sent, and how many are new.
@@ -378,7 +379,7 @@ export function Alerts({ signedIn, lookup, onOpen, push }: Props) {
                 >
                   <span className="alert-line">
                     <span className="sig-badge">{a.side}</span>
-                    <strong className="alert-symbol">{a.symbol}</strong>
+                    <strong className="alert-symbol">{displaySymbol(a.symbol)}</strong>
                     {/* Which rule fired, because the two have different audiences
                       and "why am I being told this" is the first question. */}
                     <span className="alert-src muted">

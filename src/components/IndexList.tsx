@@ -6,6 +6,7 @@ import type { Quote } from '../types';
 import { Icon } from './Icon';
 import { Pager } from './Pager';
 import { ListSkeleton } from './Skeleton';
+import { WatchPicker } from './WatchPicker';
 
 export type IndexScope = 'main' | 'all';
 
@@ -63,6 +64,8 @@ export function IndexList({
   search,
   scope,
   tileFiltered,
+  selectedKey,
+  onSelect,
 }: {
   indices: MarketIndex[];
   quotes: Map<string, Quote>;
@@ -72,6 +75,10 @@ export function IndexList({
   scope: IndexScope;
   /** A breadth tile is cutting the list, so an empty one says how to undo it. */
   tileFiltered: boolean;
+  /** The index whose sheet is open. */
+  selectedKey: string | undefined;
+  /** Open an index's sheet: its chart, signal and day, as a share's. */
+  onSelect: (key: string) => void;
 }) {
   const [sort, setSort] = useState<{ id: Col; desc: boolean }>({
     id: 'symbol',
@@ -176,6 +183,8 @@ export function IndexList({
                 row={r}
                 loaded={quotesLoaded}
                 showFno={scope === 'all'}
+                selected={r.index.key === selectedKey}
+                onSelect={onSelect}
               />
             ))}
           </div>
@@ -192,7 +201,21 @@ export function IndexList({
   );
 }
 
-function IndexRow({ n, row, loaded, showFno }: { n: number; row: Row; loaded: boolean; showFno: boolean }) {
+function IndexRow({
+  n,
+  row,
+  loaded,
+  showFno,
+  selected,
+  onSelect,
+}: {
+  n: number;
+  row: Row;
+  loaded: boolean;
+  showFno: boolean;
+  selected: boolean;
+  onSelect: (key: string) => void;
+}) {
   const { index, quote } = row;
   const price = quote?.price ?? null;
   const change = quote?.change ?? null;
@@ -209,11 +232,24 @@ function IndexRow({ n, row, loaded, showFno }: { n: number; row: Row; loaded: bo
     : '';
 
   return (
-    <div className="tr grid-row" role="row">
+    <div
+      className="tr grid-row"
+      role="row"
+      tabIndex={0}
+      aria-selected={selected}
+      data-selected={selected}
+      onClick={() => onSelect(index.key)}
+      onKeyDown={(e) => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        e.preventDefault();
+        onSelect(index.key);
+      }}
+    >
       <div role="gridcell" className="td idx right c-idx">
         {n}
       </div>
       <div role="gridcell" className="td sym c-symbol" title={index.name}>
+        <WatchPicker symbol={index.key} />
         {index.symbol ?? index.name}
         {index.exchange === 'BSE' && <span className="badge exch exch-BSE">BSE</span>}
         {showFno && index.fno && <span className="badge fno">F&amp;O</span>}

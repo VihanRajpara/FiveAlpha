@@ -131,12 +131,36 @@ export interface MarketIndex {
   reading: Reading | null;
 }
 
-/** Every index, by name. */
+/**
+ * Every index, by name. Each is also registered under its Upstox key the way a
+ * share is under its ticker, so the chart, the signal cells, a watchlist and an
+ * alert take an index without knowing it is one: the key is its symbol and its
+ * ticker, its bars come from Upstox, and its reading is the stored one.
+ */
 export async function loadIndices(): Promise<MarketIndex[]> {
   const { data, error } = await client().from('indices').select('key, name, exchange, symbol, fno, reading').order('name');
   if (error) throw error;
-  return (data ?? []) as MarketIndex[];
+  const list = (data ?? []) as MarketIndex[];
+  for (const i of list) {
+    indexSymbols.set(i.key, i.symbol ?? i.name);
+    instrumentByTicker.set(i.key, i.key);
+    storedReadings.set(i.key, { signal: i.reading?.signal ?? null, mapo: i.reading?.mapo ?? null });
+  }
+  return list;
 }
+
+/** Upstox index keys (`NSE_INDEX|Nifty Bank`) are what a watchlist holds for an index. */
+export const isIndexKey = (symbol: string): boolean => symbol.includes('_INDEX|');
+
+const indexSymbols = new Map<string, string>();
+
+/**
+ * How a symbol reads on screen: BANKNIFTY for `NSE_INDEX|Nifty Bank`, a share's
+ * symbol unchanged. Index symbols are not the identity because four (ENERGY,
+ * INFRA, METAL, MID150) are also share symbols.
+ */
+export const displaySymbol = (symbol: string): string =>
+  indexSymbols.get(symbol) ?? (isIndexKey(symbol) ? symbol.slice(symbol.indexOf('|') + 1) : symbol);
 
 /** Yahoo ticker → Upstox instrument key, for the bars Yahoo does not carry. Filled by `loadMarket`. */
 export const instrumentByTicker = new Map<string, string>();

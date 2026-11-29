@@ -313,7 +313,7 @@ function parsePercent(value: string | null | undefined): number | null {
  * (`monthlyCloses`) rather than asked for separately. Split- and
  * bonus-adjusted, like Yahoo's.
  */
-export async function fetchUpstoxDailyBars(key: string, years = 10): Promise<Candle[] | null> {
+export async function fetchUpstoxDailyBars(key: string, years = 10, withToday = false): Promise<Candle[] | null> {
   const ist = (d: Date) => new Date(d.getTime() + 5.5 * 3_600_000).toISOString().slice(0, 10);
   const to = new Date();
   const from = new Date(to);
@@ -324,9 +324,23 @@ export async function fetchUpstoxDailyBars(key: string, years = 10): Promise<Can
     `/v3/historical-candle/${encodeURIComponent(key)}/days/1/${ist(to)}/${ist(from)}`,
   );
   if (!body) return null;
-  return (body.data?.candles ?? [])
-    .map(([time, open, high, low, close, volume]) => ({ date: time.slice(0, 10), open, high, low, close, volume }))
-    .reverse();
+  const toBar = ([time, open, high, low, close, volume]: Row): Candle => ({
+    date: time.slice(0, 10),
+    open,
+    high,
+    low,
+    close,
+    volume,
+  });
+  const bars = (body.data?.candles ?? []).map(toBar).reverse();
+  if (!withToday) return bars;
+  // History stops at yesterday; the session's forming bar is intraday's. An
+  // alert is about a flip on today's bar, so it needs this one.
+  const live = await getJson<{ data?: { candles?: Row[] } }>(
+    `/v3/historical-candle/intraday/${encodeURIComponent(key)}/days/1`,
+  );
+  const today = (live?.data?.candles ?? []).map(toBar);
+  return [...bars.filter((b) => !today.some((t) => t.date === b.date)), ...today];
 }
 
 /** One GET, returning null on any refusal rather than throwing. */

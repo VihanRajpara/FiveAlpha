@@ -1605,15 +1605,28 @@ body {
   position: static;
   height: auto;
   min-height: 48px;
-  cursor: default;
 }
 
 .idx-table .tr:last-child {
   border-bottom: 0;
 }
 
-.idx-table .tr:hover {
-  background: none;
+/* The frozen cells paint their own background, so the row's hover and
+   selection are repainted onto them, as on the Screener. */
+@media (hover: hover) and (pointer: fine) {
+  .idx-table .tr:hover .c-idx,
+  .idx-table .tr:hover .c-symbol {
+    background: var(--surface-hover);
+  }
+}
+
+.idx-table .tr[data-selected='true'] .c-idx,
+.idx-table .tr[data-selected='true'] .c-symbol {
+  background: var(--primary-container);
+}
+
+.idx-table .tr[data-selected='true'] .c-idx {
+  box-shadow: inset 3px 0 0 var(--primary);
 }
 
 /* Room for three digits in the 56px track: page 3 of All starts at 101. */
@@ -1697,6 +1710,22 @@ body {
     position: relative;
     padding: var(--sp-3) var(--sp-4);
     border-bottom: 0;
+  }
+
+  /* As a share row: grey under the finger, and the open one ringed in the tint. */
+  .idx-table .tr:active {
+    background-image: linear-gradient(var(--fill), var(--fill));
+  }
+
+  .idx-table .tr[data-selected='true'] {
+    background: none;
+    border-radius: var(--r-lg);
+    box-shadow: inset 0 0 0 2px var(--primary);
+  }
+
+  .idx-table .tr[data-selected='true'] .c-idx,
+  .idx-table .tr[data-selected='true'] .c-symbol {
+    background: none;
   }
 
   /* iOS's separator: from the text inset to the edge. */

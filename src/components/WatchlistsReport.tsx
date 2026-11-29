@@ -12,6 +12,7 @@ import { peekReading, scoreLabel, SIGNAL_FILTER_MAX } from '../lib/signals';
 import { CAP_SHORT } from '../lib/classification';
 import { formatPercent } from '../lib/format';
 import { Icon } from './Icon';
+import { displaySymbol } from '../lib/market';
 
 /**
  * One page that reads every watchlist at once.
@@ -111,7 +112,7 @@ function Row({
         onClick={() => onSelect(row)}
         title={`Open ${row.name}`}
       >
-        <span className="mis-sym">{row.symbol}</span>
+        <span className="mis-sym">{displaySymbol(row.symbol)}</span>
         {lists && lists.length > 0 && (
           <span className="mis-tag" title={lists.join(', ')}>
             {lists.length === 1 ? lists[0] : `${lists[0]} +${lists.length - 1}`}
@@ -370,7 +371,7 @@ export function WatchlistsReport({
                   ) : (
                     <li key={symbol}>
                       <span className="mis-row">
-                        <span className="mis-sym">{symbol}</span>
+                        <span className="mis-sym">{displaySymbol(symbol)}</span>
                         <span className="mis-tag">{held.join(', ')}</span>
                       </span>
                     </li>

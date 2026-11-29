@@ -31,6 +31,7 @@ import { ExchangeBadges } from './ExchangeBadges';
 import { CandleChart } from './CandleChart';
 import { DUR, EASE_OUT, reducedMotion } from '../lib/motion';
 import { Icon } from './Icon';
+import { displaySymbol, isIndexKey } from '../lib/market';
 
 const RANGES: ChartRange[] = ['1mo', '6mo', '1y', '5y'];
 const RANGE_LABEL: Record<ChartRange, string> = {
@@ -216,6 +217,7 @@ interface Props {
 }
 
 export function StockDetail({ security, quote, cls, onClose, docked = false }: Props) {
+  const index = isIndexKey(security.symbol);
   const [range, setRange] = useState<ChartRange>('1y');
   const [series, setSeries] = useState<ChartData | null>(null);
   /**
@@ -411,7 +413,7 @@ export function StockDetail({ security, quote, cls, onClose, docked = false }: P
         {full && (
           <header className="chart-full-head">
             <div className="chart-full-id">
-              <h2>{security.symbol}</h2>
+              <h2>{displaySymbol(security.symbol)}</h2>
               <p>{security.name}</p>
             </div>
             <div className="chart-full-px">
@@ -477,14 +479,14 @@ export function StockDetail({ security, quote, cls, onClose, docked = false }: P
         // screen reader the rest of the page is unavailable when it is not.
         aria-modal={!docked}
         tabIndex={-1}
-        aria-label={`${security.symbol} details`}
+        aria-label={`${displaySymbol(security.symbol)} details`}
       >
         {/* The grab bar as well as the title. Everything the drag needs is on
             this element and nothing below it, so the gesture and the scroller
             never contend for the same pixels. */}
         <header className="drawer-head" {...drag}>
           <div className="drawer-id">
-            <h2>{security.symbol}</h2>
+            <h2>{displaySymbol(security.symbol)}</h2>
             <p>{security.name}</p>
             {/* Off the control line and onto their own: these are what the
                 share *is*, which is a different question from what you can do
@@ -644,13 +646,19 @@ export function StockDetail({ security, quote, cls, onClose, docked = false }: P
                     : '—'}
                 </dd>
               </div>
-              <div className="fact">
-                <dt>Volume</dt>
-                <dd className="num">{formatVolume(last?.volume)}</dd>
-              </div>
+              {/* An index has no volume of its own: Upstox prints 0. */}
+              {!index && (
+                <div className="fact">
+                  <dt>Volume</dt>
+                  <dd className="num">{formatVolume(last?.volume)}</dd>
+                </div>
+              )}
             </dl>
           </div>
 
+          {/* What kind of share and what the registry says: neither describes an index. */}
+          {!index && (
+          <>
           <div className="factset">
             <h3 className="factset-label">Classification</h3>
             <dl className="facts">
@@ -702,6 +710,8 @@ export function StockDetail({ security, quote, cls, onClose, docked = false }: P
               </div>
             </dl>
           </div>
+          </>
+          )}
 
           {/* Sits between the listing facts and screener.in's: it is derived from
             the same price history as the chart above, not fetched from either. */}
@@ -709,7 +719,7 @@ export function StockDetail({ security, quote, cls, onClose, docked = false }: P
 
           {/* Everything above is the exchange lists and Yahoo; everything below is
             screener.in, fetched when the drawer opens. */}
-          <CompanyFundamentals security={security} />
+          {!index && <CompanyFundamentals security={security} />}
         </div>
       </aside>
     </>

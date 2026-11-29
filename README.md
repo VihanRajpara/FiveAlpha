@@ -168,7 +168,7 @@ pg_cron + pg_net. Times are UTC; NSE trades 03:45–10:00 UTC (09:15–15:30 IST
 | `nse-sync-technicals-gaps` | `*/10 2-3 * * *` | RSI, signal and MAPO from Upstox for rows Yahoo is short on, 150 a run |
 | `nse-sync-fundamentals` | `7 * * * *` | Market cap and ROCE from Upstox, a slice an hour |
 | `nse-sync-screen` | `*/5 3-10 * * 1-5` | The Chartink screen's matches |
-| `nse-notify-signals` | `*/5 3-10 * * 1-5` | Push alerts |
+| `nse-notify-signals` | `*/5 3-10 * * 1-5` | Push alerts: BUY on the screen to everyone, SELL on a watched share and either side on a watched index to its owner |
 | `cron-log-purge` | `15 0 * * *` | Keeps a week of the cron run log (0021) |
 | `nse-sync-index-readings` | `45 1 * * *` | Signal and MAPO for every index, from Upstox history (0022) |
 
