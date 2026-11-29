@@ -18,6 +18,7 @@ import { useSignal } from '../hooks/useSignal';
 // `SymbolCell`.
 import { WatchPicker } from './WatchPicker';
 import { CAP_SHORT, classRank } from '../lib/classification';
+import { Pager } from './Pager';
 import { SelectMenu } from './SelectMenu';
 import {
   formatCrore,
@@ -91,8 +92,6 @@ const NONE: Set<string> = new Set();
  * figures always has its name attached.
  */
 const DESKTOP_HIDDEN = new Set(['segment']);
-
-const PAGE_SIZES = [25, 50, 100, 250];
 
 const helper = createColumnHelper<SecurityWithQuote>();
 
@@ -792,10 +791,6 @@ export function StockTable({
     }
   }, [pageCount, pagination.pageIndex]);
 
-  const total = rows.length;
-  const firstOnPage = total === 0 ? 0 : pagination.pageIndex * pagination.pageSize + 1;
-  const lastOnPage = Math.min(total, (pagination.pageIndex + 1) * pagination.pageSize);
-
   const virtualizer = useVirtualizer({
     // Zero on mobile: the rows are rendered in full there, and a virtualiser
     // with no scroll container of its own would measure nothing useful.
@@ -1187,72 +1182,13 @@ export function StockTable({
         )}
       </div>
 
-      <div className="pagebar">
-        <div className="pagebar-group">
-          <span className="pagebar-label">Rows per page</span>
-          <SelectMenu
-            ariaLabel="Rows per page"
-            value={String(pagination.pageSize)}
-            options={PAGE_SIZES.map((n) => ({ value: String(n), label: String(n) }))}
-            // Changing page size mid-list has no sensible landing spot, so go
-            // back to the top rather than guess.
-            onChange={(v) => setPagination({ pageIndex: 0, pageSize: Number(v) })}
-            minMenuWidth={96}
-          />
-        </div>
-
-        <span className="num pagebar-range">
-          {total === 0
-            ? 'No matches'
-            : `${firstOnPage.toLocaleString('en-IN')}–${lastOnPage.toLocaleString('en-IN')} of ${total.toLocaleString('en-IN')}`}
-        </span>
-
-        <div className="pagebar-group">
-          <button
-            type="button"
-            className="page-btn"
-            onClick={() => table.setPageIndex(0)}
-            disabled={!table.getCanPreviousPage()}
-            aria-label="First page"
-            title="First page"
-          >
-            <Icon name="chevronsLeft" size={18} />
-          </button>
-          <button
-            type="button"
-            className="page-btn"
-            onClick={() => table.previousPage()}
-            disabled={!table.getCanPreviousPage()}
-            aria-label="Previous page"
-            title="Previous page"
-          >
-            <Icon name="chevronLeft" size={18} />
-          </button>
-          <span className="pagebar-page num">
-            {pageCount === 0 ? '0 of 0' : `${pagination.pageIndex + 1} of ${pageCount.toLocaleString('en-IN')}`}
-          </span>
-          <button
-            type="button"
-            className="page-btn"
-            onClick={() => table.nextPage()}
-            disabled={!table.getCanNextPage()}
-            aria-label="Next page"
-            title="Next page"
-          >
-            <Icon name="chevronRight" size={18} />
-          </button>
-          <button
-            type="button"
-            className="page-btn"
-            onClick={() => table.setPageIndex(pageCount - 1)}
-            disabled={!table.getCanNextPage()}
-            aria-label="Last page"
-            title="Last page"
-          >
-            <Icon name="chevronsRight" size={18} />
-          </button>
-        </div>
-      </div>
+      <Pager
+        pageIndex={pagination.pageIndex}
+        pageSize={pagination.pageSize}
+        total={rows.length}
+        onPage={(pageIndex) => setPagination((p) => ({ ...p, pageIndex }))}
+        onPageSize={(pageSize) => setPagination({ pageIndex: 0, pageSize })}
+      />
     </>
   );
 }

@@ -1,9 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { MarketIndex } from '../lib/market';
 import { formatDate, formatPercent, formatPrice } from '../lib/format';
 import { formatGap, MAPO_HIGH, MAPO_LOW, MAPO_MID, signalGapPct } from '../lib/signals';
 import type { Quote } from '../types';
 import { Icon } from './Icon';
+import { Pager } from './Pager';
 import { ListSkeleton } from './Skeleton';
 
 export type IndexScope = 'main' | 'all';
@@ -73,10 +74,17 @@ export function IndexList({
   onScope: (scope: IndexScope) => void;
   counts: Record<IndexScope, number>;
 }) {
-  const [sort, setSort] = useState<{ id: Col; desc: boolean }>({ id: 'symbol', desc: false });
+  const [sort, setSort] = useState<{ id: Col; desc: boolean }>({
+    id: 'symbol',
+    desc: false,
+  });
+  const [page, setPage] = useState({ index: 0, size: 50 });
 
   const rows = useMemo(() => {
-    const list: Row[] = indices.map((index) => ({ index, quote: quotes.get(index.key) }));
+    const list: Row[] = indices.map((index) => ({
+      index,
+      quote: quotes.get(index.key),
+    }));
     const by = SORT[sort.id];
     if (!by) return list;
     const dir = sort.desc ? -1 : 1;
@@ -88,6 +96,12 @@ export function IndexList({
       return (typeof x === 'string' ? x.localeCompare(y as string) : x - (y as number)) * dir;
     });
   }, [indices, quotes, sort]);
+
+  // Back to the first page when the list changes under it (Main / All, a search)
+  // or its order does — as the Screener does. Keyed on the count, so a price
+  // landing does not throw you back to page one.
+  useEffect(() => setPage((p) => (p.index === 0 ? p : { ...p, index: 0 })), [rows.length, sort]);
+  const shown = rows.slice(page.index * page.size, (page.index + 1) * page.size);
 
   const sortBy = (id: Col) => {
     const by = SORT[id];
@@ -127,37 +141,60 @@ export function IndexList({
           </span>
         </div>
       ) : (
-        <div className="idx-table" role="grid" aria-label="Indices" aria-rowcount={rows.length + 1}>
-          <div className="thead grid-row" role="row">
-            {COLUMNS.map((c) => {
-              const sortable = Boolean(SORT[c.id]);
-              const sorted = sort.id === c.id ? (sort.desc ? 'desc' : 'asc') : null;
-              return (
-                <div
-                  key={c.id}
-                  role="columnheader"
-                  data-col={c.id}
-                  aria-sort={!sortable ? undefined : sorted === 'asc' ? 'ascending' : sorted === 'desc' ? 'descending' : 'none'}
-                  tabIndex={sortable ? 0 : undefined}
-                  className={['th', `c-${c.id}`, c.right && 'right', c.edge, !sortable && 'th-static']
-                    .filter(Boolean)
-                    .join(' ')}
-                  onClick={() => sortBy(c.id)}
-                  onKeyDown={(e) => {
-                    if (!sortable || (e.key !== 'Enter' && e.key !== ' ')) return;
-                    e.preventDefault();
-                    sortBy(c.id);
-                  }}
-                >
-                  {c.label}
-                  {sorted && <Icon name="up" size={8} className="caret" data-dir={sorted} />}
-                </div>
-              );
-            })}
+        <div className="idx-panel">
+          <div className="idx-table" role="grid" aria-label="Indices" aria-rowcount={rows.length + 1}>
+            <div className="thead grid-row" role="row">
+              {COLUMNS.map((c) => {
+                const sortable = Boolean(SORT[c.id]);
+                const sorted = sort.id === c.id ? (sort.desc ? 'desc' : 'asc') : null;
+                return (
+                  <div
+                    key={c.id}
+                    role="columnheader"
+                    data-col={c.id}
+                    aria-sort={
+                      !sortable
+                        ? undefined
+                        : sorted === 'asc'
+                          ? 'ascending'
+                          : sorted === 'desc'
+                            ? 'descending'
+                            : 'none'
+                    }
+                    tabIndex={sortable ? 0 : undefined}
+                    className={['th', `c-${c.id}`, c.right && 'right', c.edge, !sortable && 'th-static']
+                      .filter(Boolean)
+                      .join(' ')}
+                    onClick={() => sortBy(c.id)}
+                    onKeyDown={(e) => {
+                      if (!sortable || (e.key !== 'Enter' && e.key !== ' ')) return;
+                      e.preventDefault();
+                      sortBy(c.id);
+                    }}
+                  >
+                    {c.label}
+                    {sorted && <Icon name="up" size={8} className="caret" data-dir={sorted} />}
+                  </div>
+                );
+              })}
+            </div>
+            {shown.map((r, i) => (
+              <IndexRow
+                key={r.index.key}
+                n={page.index * page.size + i + 1}
+                row={r}
+                loaded={quotesLoaded}
+                showFno={scope === 'all'}
+              />
+            ))}
           </div>
-          {rows.map((r, i) => (
-            <IndexRow key={r.index.key} n={i + 1} row={r} loaded={quotesLoaded} showFno={scope === 'all'} />
-          ))}
+          <Pager
+            pageIndex={page.index}
+            pageSize={page.size}
+            total={rows.length}
+            onPage={(index) => setPage((p) => ({ ...p, index }))}
+            onPageSize={(size) => setPage({ index: 0, size })}
+          />
         </div>
       )}
     </section>
@@ -174,7 +211,11 @@ function IndexRow({ n, row, loaded, showFno }: { n: number; row: Row; loaded: bo
   const gap = signal ? signalGapPct(signal, price) : null;
   const tone = (v: number) => (v >= 0 ? 'up' : 'down');
   const dash = loaded ? <span className="num muted-dash">—</span> : <span className="skeleton" />;
-  const age = signal ? (signal.age === 0 ? 'today' : `${signal.age} ${signal.age === 1 ? 'bar' : 'bars'}`) : '';
+  const age = signal
+    ? signal.age === 0
+      ? 'today'
+      : `${signal.age} ${signal.age === 1 ? 'bar' : 'bars'}`
+    : '';
 
   return (
     <div className="tr grid-row" role="row">
@@ -225,10 +266,18 @@ function IndexRow({ n, row, loaded, showFno }: { n: number; row: Row; loaded: bo
         )}
       </div>
       <div role="gridcell" className="td right c-at">
-        {signal ? <span className="num">{formatPrice(signal.price)}</span> : <span className="num muted-dash">—</span>}
+        {signal ? (
+          <span className="num">{formatPrice(signal.price)}</span>
+        ) : (
+          <span className="num muted-dash">—</span>
+        )}
       </div>
       <div role="gridcell" className="td right c-gap">
-        {gap !== null ? <span className={`num ${tone(gap)}`}>{formatGap(gap)}</span> : <span className="num muted-dash">—</span>}
+        {gap !== null ? (
+          <span className={`num ${tone(gap)}`}>{formatGap(gap)}</span>
+        ) : (
+          <span className="num muted-dash">—</span>
+        )}
       </div>
       <div role="gridcell" className="td right group-end c-mapo">
         {mapo ? (
@@ -263,7 +312,9 @@ function IndexRow({ n, row, loaded, showFno }: { n: number; row: Row; loaded: bo
           </span>
         ) : (
           <span className="sig-strip muted">
-            <span className="sig-strip-when">{index.reading ? 'No signal in two years' : 'No signal yet'}</span>
+            <span className="sig-strip-when">
+              {index.reading ? 'No signal in two years' : 'No signal yet'}
+            </span>
           </span>
         )}
       </div>

@@ -1583,10 +1583,16 @@ body {
   color: var(--on-surface-faint);
 }
 
-.idx-table {
-  overflow-x: auto;
+/* The table and its pager as one panel. `clip`, not `hidden`: it rounds the
+   corners without becoming a scroller, so the phone's pager still sticks. */
+.idx-panel {
   background: var(--surface);
   border-radius: var(--r-lg);
+  overflow: clip;
+}
+
+.idx-table {
+  overflow-x: auto;
 }
 
 /* # · Symbol · Index · LTP · Chg · Chg % · Signal · At · Gap · MAPO. Floors are
@@ -1595,7 +1601,7 @@ body {
 .idx-table .grid-row {
   grid-template-columns:
     var(--col-idx-w) minmax(200px, 0.9fr) minmax(190px, 1.6fr) minmax(112px, 0.8fr)
-    minmax(100px, 0.7fr) minmax(132px, 0.8fr) minmax(150px, 0.9fr) minmax(112px, 0.75fr)
+    minmax(100px, 0.7fr) minmax(132px, 0.8fr) minmax(172px, 0.9fr) minmax(112px, 0.75fr)
     minmax(100px, 0.7fr) minmax(80px, 0.55fr);
   min-width: min-content;
 }
@@ -1615,16 +1621,22 @@ body {
   background: none;
 }
 
-.idx-table .th.c-idx {
+/* Room for three digits in the 56px track: page 3 of All starts at 101. */
+.idx-table .c-idx.th,
+.idx-table .c-idx.td {
   justify-content: flex-end;
-  padding-left: var(--gutter);
+  padding-left: var(--sp-2);
 }
 
-/* `#` and Symbol stay put while the figures scroll under them. */
+/* `#` and Symbol stay put while the figures scroll under them, painted the
+   row's full height so nothing slides through above or below the text. */
 .idx-table .c-idx,
 .idx-table .c-symbol {
   position: sticky;
   z-index: 1;
+  align-self: stretch;
+  display: flex;
+  align-items: center;
   background: var(--surface);
 }
 
@@ -1647,7 +1659,7 @@ body {
 @media (max-width: 1023px) {
   .idx-table .grid-row {
     grid-template-columns:
-      minmax(200px, 1fr) minmax(108px, 0.8fr) minmax(124px, 0.8fr) minmax(150px, 1fr)
+      minmax(200px, 1fr) minmax(108px, 0.8fr) minmax(124px, 0.8fr) minmax(172px, 1fr)
       minmax(90px, 0.7fr) minmax(72px, 0.55fr);
   }
 
