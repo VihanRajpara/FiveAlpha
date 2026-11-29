@@ -20,6 +20,7 @@
 
 import type { SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
 import { chunk, fetchWithTimeout, mapPool } from './upstream.ts';
+import type { Candle } from './utbot.ts';
 
 let TOKEN = (Deno.env.get('UPSTOX_ACCESS_TOKEN') ?? '').trim();
 
@@ -301,6 +302,31 @@ function parsePercent(value: string | null | undefined): number | null {
   if (cleaned === '' || cleaned === '-' || cleaned === '.') return null;
   const parsed = Number(cleaned);
   return Number.isFinite(parsed) ? parsed : null;
+}
+
+/**
+ * Daily bars from Upstox's history, oldest first — or null if Upstox refused.
+ *
+ * Ten years is the most one request may span for daily bars ("1 decade"), and
+ * one request is the point: history is limited to 2,000 requests per 30
+ * minutes per account, so the monthly series is cut from these dailies
+ * (`monthlyCloses`) rather than asked for separately. Split- and
+ * bonus-adjusted, like Yahoo's.
+ */
+export async function fetchUpstoxDailyBars(key: string, years = 10): Promise<Candle[] | null> {
+  const ist = (d: Date) => new Date(d.getTime() + 5.5 * 3_600_000).toISOString().slice(0, 10);
+  const to = new Date();
+  const from = new Date(to);
+  from.setFullYear(to.getFullYear() - years);
+  from.setDate(from.getDate() + 1);
+  type Row = [time: string, open: number, high: number, low: number, close: number, volume: number];
+  const body = await getJson<{ data?: { candles?: Row[] } }>(
+    `/v3/historical-candle/${encodeURIComponent(key)}/days/1/${ist(to)}/${ist(from)}`,
+  );
+  if (!body) return null;
+  return (body.data?.candles ?? [])
+    .map(([time, open, high, low, close, volume]) => ({ date: time.slice(0, 10), open, high, low, close, volume }))
+    .reverse();
 }
 
 /** One GET, returning null on any refusal rather than throwing. */

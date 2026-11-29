@@ -97,7 +97,10 @@ Deno.serve(async (req) => {
     const rows: {
       symbol: string;
       isin: string | null;
-      metrics: { roce_at: string | null }[] | null;
+      // One-to-one (metrics.symbol is the key), so PostgREST embeds an object,
+      // not an array. Reading `[0]` of it made every row look never-read, and
+      // each hourly run re-read the same alphabetical first 400 (to 2026-11-29).
+      metrics: { roce_at: string | null } | { roce_at: string | null }[] | null;
     }[] = [];
 
     for (let page = 0; ; page++) {
@@ -119,7 +122,7 @@ Deno.serve(async (req) => {
       .map((r) => ({
         target: { symbol: r.symbol, isin: (r.isin ?? '').trim() },
         // Nulls sort first: never-read beats stale, always.
-        at: r.metrics?.[0]?.roce_at ?? '',
+        at: (Array.isArray(r.metrics) ? r.metrics[0] : r.metrics)?.roce_at ?? '',
       }))
       .sort((a, b) => a.at.localeCompare(b.at))
       .slice(0, slice)

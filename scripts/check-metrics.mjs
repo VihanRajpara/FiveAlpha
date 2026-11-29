@@ -388,6 +388,7 @@ for (const path of [
   'supabase/functions/_shared/upstox.ts',
   'supabase/functions/_shared/upstream.ts',
   'supabase/functions/_shared/yahoo.ts',
+  'supabase/functions/_shared/mapo.ts',
   'supabase/functions/upstox-feed/index.ts',
   'supabase/functions/upstox-quotes/index.ts',
   'supabase/functions/sync-securities/index.ts',
@@ -400,4 +401,13 @@ for (const path of [
   });
 }
 
-console.log('check-metrics: Upstox instrument key + Edge Function parse checks passed');
+// The gap pass's monthly series: each month's last close, oldest first, the
+// month in progress included — what Yahoo's own monthly bars give the RSI.
+const { monthlyCloses } = await bundle('supabase/functions/_shared/utbot.ts');
+const day = (date, close) => ({ date, open: close, high: close, low: close, close, volume: 1 });
+assert.deepEqual(
+  monthlyCloses([day('2026-09-29', 10), day('2026-09-30', 11), day('2026-10-31', 12), day('2026-11-03', 13), day('2026-11-27', 14)]),
+  [11, 12, 14],
+);
+
+console.log('check-metrics: Upstox instrument key, monthly closes + Edge Function parse checks passed');

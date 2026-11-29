@@ -25,7 +25,7 @@ Open http://localhost:5173. It needs a Supabase project with the functions deplo
 | Prices | Upstox market quotes (`upstox-quotes` function) | On load and once a minute in the session, 500 instruments a request, with the exchange's own print time. Nothing stores them. |
 | Live prices | Upstox Market Data Feed V3 (`upstox-feed` function + a WebSocket) | While the market is open and the tab visible. Up to 5,000 instruments (everything on NSE first), ticks applied every 2 s; the ~1,100 BSE-only rows past that ride the minute read. |
 | Market cap, ROCE | Upstox fundamentals (`sync-fundamentals`) | Hourly, per ISIN, into `metrics`. Market cap also sets the cap band by SEBI's rank rule (1–100 large, 101–250 mid, 251–500 small). |
-| History, RSI, signals | Yahoo Finance `v8/finance/chart`, `spark`; Upstox's public history where Yahoo has no symbol | Fetched live, never stored. Upstox's daily bars need no token and are split-adjusted like Yahoo's, so NSE Emerge and BSE-only rows get charts too. The chart only: Upstox allows 2,000 history requests per 30 minutes per caller, too few for the table's whole-list signal sweep. |
+| History, RSI, signals | Yahoo Finance `v8/finance/chart`, `spark`; Upstox's public history where Yahoo has no symbol | Fetched live, never stored. Upstox's daily bars need no token and are split-adjusted like Yahoo's, so NSE Emerge and BSE-only rows get charts too. The chart only: Upstox allows 2,000 history requests per 30 minutes per caller, too few for the table's whole-list signal sweep. Rows where Yahoo has fewer than 16 months (old BSE companies newly on NSE, Emerge shares) are read from Upstox once a night by `sync-technicals?gaps=1` instead, with the BSE book first, and their RSI, signal and MAPO are stored in `metrics.reading` (0020). |
 | Company fundamentals | screener.in company pages | The stock sheet's detail, scraped live. |
 
 Where a company trades on both exchanges the NSE book is quoted — it is the more liquid of the two.
@@ -164,6 +164,7 @@ pg_cron + pg_net. Times are UTC; NSE trades 03:45–10:00 UTC (09:15–15:30 IST
 |---|---|---|
 | `nse-sync-securities` | `0 1 * * *` | The list from the Upstox master, daily before the open |
 | `nse-sync-technicals` | `30 1 * * *` | Monthly RSI |
+| `nse-sync-technicals-gaps` | `*/10 2-3 * * *` | RSI, signal and MAPO from Upstox for rows Yahoo is short on, 150 a run |
 | `nse-sync-fundamentals` | `7 * * * *` | Market cap and ROCE from Upstox, a slice an hour |
 | `nse-sync-screen` | `*/5 3-10 * * 1-5` | The Chartink screen's matches |
 | `nse-notify-signals` | `*/5 3-10 * * 1-5` | Push alerts |
@@ -220,7 +221,7 @@ src/
 worker/
   index.ts                   Cloudflare Worker: serves ./dist + proxies /api/*
 supabase/
-  migrations/                tables, RLS, cron; 0018/0019 move to Upstox
+  migrations/                tables, RLS, cron; 0018/0019 move to Upstox; 0020 stores gap readings
   functions/
     sync-securities          the list, from the Upstox instrument master
     upstox-quotes            prices for the keys the page sends

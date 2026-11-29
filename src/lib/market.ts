@@ -1,6 +1,7 @@
 import type { Candle, Exchange, Quote, Security } from '../types';
 import { supabase } from './supabaseClient';
 import { instrumentKey } from './upstoxFeed';
+import type { Reading } from './signals';
 
 /**
  * The market as the page reads it. Upstox is the only source:
@@ -37,6 +38,8 @@ interface Row {
   market_cap_cr: number | null;
   monthly_rsi14: number | null;
   roce_pct: number | null;
+  /** Upstox's reading for a row Yahoo cannot cover (0020), and the book it came from. */
+  reading: (Reading & { key: string }) | null;
 }
 
 /**
@@ -85,8 +88,9 @@ async function fetchRows(): Promise<Row[]> {
 export async function loadMarket(): Promise<{ securities: Security[]; metrics: Quote[] }> {
   const rows = await fetchRows();
   for (const r of rows) {
-    const key = instrumentKey(r.isin, r.exchanges);
+    const key = r.reading?.key || instrumentKey(r.isin, r.exchanges);
     if (key) instrumentByTicker.set(r.yahoo_ticker, key);
+    if (r.reading) storedReadings.set(r.yahoo_ticker, { signal: r.reading.signal, mapo: r.reading.mapo });
   }
   return {
     securities: rows.map((r) => ({
@@ -117,6 +121,13 @@ export async function loadMarket(): Promise<{ securities: Security[]; metrics: Q
 
 /** Yahoo ticker → Upstox instrument key, for the bars Yahoo does not carry. Filled by `loadMarket`. */
 export const instrumentByTicker = new Map<string, string>();
+
+/**
+ * Readings `sync-technicals?gaps=1` stored for the rows Yahoo has too little
+ * for (an old BSE company newly on NSE, an Emerge share). Filled by `loadMarket`;
+ * `signals.ts` answers from here before asking Yahoo.
+ */
+export const storedReadings = new Map<string, Reading>();
 
 const UPSTOX_HISTORY = 'https://api.upstox.com/v3/historical-candle';
 

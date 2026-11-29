@@ -353,6 +353,16 @@ export function atr(bars: Candle[], period: number): (number | null)[] {
  * session that traded, sometimes heavily — SUZLON locked twice on 11–14 million
  * shares. A holiday traded nothing.
  */
+/**
+ * Each month's last close, oldest first: a monthly series out of dailies. The
+ * current month's close so far is its last entry, as in Yahoo's own monthly bars.
+ */
+export function monthlyCloses(bars: Candle[]): number[] {
+  const byMonth = new Map<string, number>();
+  for (const b of bars) if (typeof b.close === 'number') byMonth.set(b.date.slice(0, 7), b.close);
+  return [...byMonth.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([, close]) => close);
+}
+
 export function cleanBars(rawBars: Candle[]): Candle[] {
   const out: Candle[] = [];
 
