@@ -1777,10 +1777,29 @@ body {
     grid-area: pct;
   }
 
-  .idx-table .c-strip {
-    display: block;
+  /* The signal on the left, giving way first; MAPO at the right edge under
+     the change pill, its figure and meter over the caption as on a share row. */
+  .idx-table .td.c-strip {
+    display: flex;
     grid-area: strip;
-    margin-top: var(--sp-1);
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sp-3);
+    margin-top: var(--sp-2);
+  }
+
+  .idx-table .c-strip .sig-strip {
+    min-width: 0;
+  }
+
+  .idx-table .c-strip .metric {
+    flex: none;
+    align-items: flex-end;
+  }
+
+  .idx-table .c-strip .mapo-track {
+    flex: none;
+    width: 34px;
   }
 
   /* iOS Stocks' pill, as on the share rows. */

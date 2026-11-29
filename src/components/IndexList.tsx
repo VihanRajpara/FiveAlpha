@@ -5,6 +5,7 @@ import { formatGap, MAPO_HIGH, MAPO_LOW, MAPO_MID, signalGapPct } from '../lib/s
 import type { Quote } from '../types';
 import { Icon } from './Icon';
 import { Pager } from './Pager';
+import { MapoMeter } from './StockTable';
 import { ListSkeleton } from './Skeleton';
 import { WatchPicker } from './WatchPicker';
 
@@ -321,20 +322,20 @@ function IndexRow({
         )}
       </div>
 
-      {/* The phone's signal line, as on a share row: the columns above fold into it. */}
-      <div className="td c-strip" aria-hidden>
+      {/* The phone's signal line, as on a share row: the columns above fold into
+          it, MAPO and its meter at the end. Hidden where the columns show. */}
+      <div role="gridcell" className="td c-strip">
         {signal ? (
           <span className={`sig-strip ${signal.side === 'BUY' ? 'up' : 'down'}`}>
             <span className="sig-badge">{signal.side}</span>
             <span className="num sig-strip-at">{formatPrice(signal.price)}</span>
             <span className="sig-strip-when">
-              {gap !== null && (
-                <>
-                  <b className={`num ${tone(gap)}`}>{formatGap(gap)}</b>
-                  {' · '}
-                </>
-              )}
-              {age}
+              {gap !== null && <b className={`num ${tone(gap)}`}>{formatGap(gap)}</b>}
+              {/* Dropped under 360px, as on a share row, to leave MAPO its room. */}
+              <span className="sig-strip-age">
+                {gap !== null && ' · '}
+                {age}
+              </span>
             </span>
           </span>
         ) : (
@@ -344,6 +345,7 @@ function IndexRow({
             </span>
           </span>
         )}
+        <MapoMeter ticker={index.key} />
       </div>
     </div>
   );

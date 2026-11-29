@@ -396,7 +396,7 @@ function SignalStrip({ ticker, price }: { ticker: string; price: number | null |
  * The hook is the same one the strip above calls, which is one fetch and not
  * two — `fetchSignal` collapses concurrent callers onto a single promise.
  */
-function MapoMeter({ ticker }: { ticker: string }) {
+export function MapoMeter({ ticker }: { ticker: string }) {
   const { mapo } = useSignal(ticker);
   // Holds its column with a dash, so the figures beside it never shift left.
   if (!mapo) return <Metric label="MAPO" value={undefined} />;
