@@ -2,14 +2,16 @@
 // `npm run check:prices` — the price path, offline, no token needed:
 //   · the live-feed decoder (src/lib/upstoxFeed.ts) on a hand-built V3 frame;
 //   · the merge (src/lib/market.ts): an older print never replaces a newer one;
-//   · the cap bands (src/lib/classification.ts): SEBI's rank rule.
+//   · the cap bands (src/lib/classification.ts): SEBI's rank rule;
+//   · chart bars (src/lib/signals.ts): what Yahoo does not carry comes from Upstox.
 // Bundled through esbuild because Node 18 cannot import TypeScript.
 import { build } from 'esbuild';
 import assert from 'node:assert/strict';
 
-const load = async (entry) => {
+/** One bundle re-exporting these files, so they share module state. */
+const load = async (...files) => {
   const out = await build({
-    entryPoints: [entry],
+    stdin: { contents: files.map((f) => `export * from './${f}';`).join('\n'), resolveDir: process.cwd() },
     bundle: true,
     format: 'esm',
     platform: 'node',
@@ -95,4 +97,24 @@ assert.equal(cls.get('S500').capBand, 'micro');
 assert.equal(cls.get('S599').capBand, 'micro', 'no market cap is micro');
 assert.equal(cls.get('ETF').capBand, null, 'a fund has no cap band, and takes no rank from a company');
 
-console.log('prices: decoder, merge and cap bands ok');
+// --- chart bars Yahoo does not carry ---------------------------------------
+const { fetchChartSeries, instrumentByTicker } = await load('src/lib/signals.ts', 'src/lib/market.ts');
+const bar = (date, c) => [`${date}T00:00:00+05:30`, c - 1, c + 1, c - 2, c, 100, 0];
+const reply = (candles) => new Response(JSON.stringify({ data: { candles } }));
+globalThis.fetch = async (url) => {
+  url = String(url);
+  if (url.startsWith('/api/yahoo/')) return new Response('', { status: 404 });
+  if (url.includes('/intraday/')) return reply([bar('2026-11-27', 64)]);
+  if (url.includes('/historical-candle/')) return reply([bar('2026-11-27', 63), bar('2026-11-26', 62), bar('2026-11-25', 61)]);
+  throw new Error(`unexpected fetch ${url}`);
+};
+instrumentByTicker.set('AAKAAR.NS', 'NSE_EQ|INE1GYP01013');
+const chart = await fetchChartSeries('AAKAAR.NS');
+assert.deepEqual(
+  chart.bars.map((b) => [b.date, b.close]),
+  [['2026-11-25', 61], ['2026-11-26', 62], ['2026-11-27', 64]],
+  "Yahoo's 404 falls back to Upstox: oldest first, today's forming bar over history's copy",
+);
+await assert.rejects(fetchChartSeries('NOKEY.NS'), /Yahoo/, 'with no Upstox key, Yahoo’s answer stands');
+
+console.log('prices: decoder, merge, cap bands and chart fallback ok');

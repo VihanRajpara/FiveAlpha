@@ -15,6 +15,7 @@ import {
   type BseScrip,
   type SecurityRow,
 } from '../_shared/upstream.ts';
+import { fetchUpstoxQuotes, loadUpstoxToken, toInstrumentKey } from '../_shared/upstox.ts';
 
 /**
  * Which stored symbols the exchanges have stopped listing — and whether to
@@ -76,8 +77,24 @@ Deno.serve(async (req) => {
       bseError = String(err);
     }
 
-    const rows = mergeListings(nse, scrips, now);
-    if (rows.length === 0) return json({ error: 'Upstox returned an empty NSE master' }, 502);
+    const merged = mergeListings(nse, scrips, now);
+    if (merged.length === 0) return json({ error: 'Upstox returned an empty NSE master' }, 502);
+
+    const supabase = adminClient();
+
+    // Upstox prices what trades. A row it answers with no price and no trade on
+    // record has not traded in years — BSE's suspended XT scrips, wound-up fund
+    // plans; 2026-11-29, each one checked had 0 daily bars in five years — so
+    // there is no price, chart or signal to show, and it is not listed. A row
+    // Upstox did not answer for (a failed batch, no token) stays: no answer is
+    // not an answer. An IPO before its first trade joins on the next run.
+    await loadUpstoxToken(supabase);
+    const keyOf = (r: SecurityRow) => toInstrumentKey(r.isin, r.exchanges);
+    const { quotes } = await fetchUpstoxQuotes(merged.map(keyOf).filter((k): k is string => k !== null));
+    const rows = merged.filter((r) => {
+      const q = quotes.get(keyOf(r) ?? '');
+      return !q || q.price !== null || q.priceTime !== null;
+    });
 
     // With BSE unreachable the merge sees no scrips, so every row it produces
     // claims `{NSE}` and a null scrip code. Writing that would demote yesterday's
@@ -89,8 +106,6 @@ Deno.serve(async (req) => {
     const payload = bseError
       ? rows.map(({ exchanges: _e, bse_code: _b, ...rest }) => rest)
       : rows;
-
-    const supabase = adminClient();
 
     // Chunked so a single statement never exceeds the request body limit.
     for (let i = 0; i < payload.length; i += 500) {
@@ -170,6 +185,7 @@ Deno.serve(async (req) => {
       nse: rows.filter((r) => r.exchanges.includes('NSE')).length,
       bse: onBse,
       bseOnly: rows.filter((r) => !r.exchanges.includes('NSE')).length,
+      neverTraded: merged.length - rows.length,
       delisted,
       deleteSkipped,
       // Surfaced rather than thrown: the sync still updated every NSE row.

@@ -138,7 +138,9 @@ export async function fetchBseListings(): Promise<BseScrip[]> {
     .map((i) => ({
       code: i.exchange_token,
       id: i.trading_symbol,
-      name: i.name,
+      // As on NSE: the tidy name where there is one. BSE names a fund unit by its
+      // AMC alone ("Tata Mutual Fund"), which says nothing about the scheme.
+      name: i.short_name || i.name,
       isin: i.isin!,
       group: i.instrument_type,
       lot: i.lot_size ?? null,

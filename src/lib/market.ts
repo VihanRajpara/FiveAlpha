@@ -1,5 +1,6 @@
-import type { Exchange, Quote, Security } from '../types';
+import type { Candle, Exchange, Quote, Security } from '../types';
 import { supabase } from './supabaseClient';
+import { instrumentKey } from './upstoxFeed';
 
 /**
  * The market as the page reads it. Upstox is the only source:
@@ -83,6 +84,10 @@ async function fetchRows(): Promise<Row[]> {
  */
 export async function loadMarket(): Promise<{ securities: Security[]; metrics: Quote[] }> {
   const rows = await fetchRows();
+  for (const r of rows) {
+    const key = instrumentKey(r.isin, r.exchanges);
+    if (key) instrumentByTicker.set(r.yahoo_ticker, key);
+  }
   return {
     securities: rows.map((r) => ({
       symbol: r.symbol,
@@ -108,6 +113,44 @@ export async function loadMarket(): Promise<{ securities: Security[]; metrics: Q
       fundamentalsUrl: null,
     })),
   };
+}
+
+/** Yahoo ticker → Upstox instrument key, for the bars Yahoo does not carry. Filled by `loadMarket`. */
+export const instrumentByTicker = new Map<string, string>();
+
+const UPSTOX_HISTORY = 'https://api.upstox.com/v3/historical-candle';
+
+/** IST calendar date, which is what Upstox's history paths take. */
+const istDate = (d: Date) => new Date(d.getTime() + 5.5 * 3_600_000).toISOString().slice(0, 10);
+
+type UpstoxCandle = [time: string, open: number, high: number, low: number, close: number, volume: number];
+
+async function upstoxCandles(url: string): Promise<UpstoxCandle[]> {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`Upstox returned ${res.status} for history`);
+  return ((await res.json()) as { data?: { candles?: UpstoxCandle[] } }).data?.candles ?? [];
+}
+
+/**
+ * Daily bars from Upstox, oldest first, up to and including today's forming bar
+ * in the session — the same shape Yahoo's chart gives, and like Yahoo's,
+ * adjusted for splits and bonuses (RELIANCE's Oct 2024 bonus matches to the
+ * paisa). Public, no token, CORS open: the browser asks Upstox directly.
+ */
+export async function fetchUpstoxBars(key: string, years: number): Promise<Candle[]> {
+  const to = new Date();
+  const from = new Date(to);
+  from.setFullYear(to.getFullYear() - years);
+  const k = encodeURIComponent(key);
+  const [past, today] = await Promise.all([
+    upstoxCandles(`${UPSTOX_HISTORY}/${k}/days/1/${istDate(to)}/${istDate(from)}`),
+    upstoxCandles(`${UPSTOX_HISTORY}/intraday/${k}/days/1`).catch(() => []),
+  ]);
+  const bars = [...past, ...today]
+    .map(([time, open, high, low, close, volume]) => ({ date: time.slice(0, 10), open, high, low, close, volume }))
+    .sort((a, b) => a.date.localeCompare(b.date));
+  // Intraday's bar can repeat history's last one; the later (fuller) copy wins.
+  return bars.filter((b, i) => bars[i + 1]?.date !== b.date);
 }
 
 /** One price from upstox-quotes: [instrument key, price, previous close, print time]. */

@@ -1,6 +1,6 @@
 # NSE + BSE Listed Shares
 
-Every company and ETF listed on India's two cash exchanges — **~6,100 rows** — in a sortable, searchable table with live prices and history charts.
+Every company and ETF listed on India's two cash exchanges — **~6,000 rows** — in a sortable, searchable table with live prices and history charts.
 
 The two exchange lists are merged on ISIN, so a dual-listed name like RELIANCE is **one row**, not two: 3,230 NSE shares, of which ~2,500 also trade on BSE, plus ~2,450 companies that are on BSE only, and ~450 ETFs and fund units.
 
@@ -21,11 +21,11 @@ Open http://localhost:5173. It needs a Supabase project with the functions deplo
 
 | What | Source | Notes |
 |---|---|---|
-| The list | Upstox instrument master (`assets.upstox.com/…/NSE.json.gz`, `BSE.json.gz`) | Public, no token. `sync-securities` reads it daily: NSE series EQ/BE/BZ and Emerge SM/ST/SZ, BSE's non-debt groups; company shares (`INE…`) and ETFs (`INF…`), merged on ISIN. ETFs get no cap band. F&O comes from the same file: a stock future names its share. |
+| The list | Upstox instrument master (`assets.upstox.com/…/NSE.json.gz`, `BSE.json.gz`) | Public, no token. `sync-securities` reads it daily: NSE series EQ/BE/BZ and Emerge SM/ST/SZ, BSE's non-debt groups; company shares (`INE…`) and ETFs (`INF…`), merged on ISIN. ETFs get no cap band. A row Upstox has no trade on record for (suspended BSE scrips, wound-up fund plans) is left out. F&O comes from the same file: a stock future names its share. |
 | Prices | Upstox market quotes (`upstox-quotes` function) | On load and once a minute in the session, 500 instruments a request, with the exchange's own print time. Nothing stores them. |
 | Live prices | Upstox Market Data Feed V3 (`upstox-feed` function + a WebSocket) | While the market is open and the tab visible. Up to 5,000 instruments (everything on NSE first), ticks applied every 2 s; the ~1,100 BSE-only rows past that ride the minute read. |
 | Market cap, ROCE | Upstox fundamentals (`sync-fundamentals`) | Hourly, per ISIN, into `metrics`. Market cap also sets the cap band by SEBI's rank rule (1–100 large, 101–250 mid, 251–500 small). |
-| History, RSI, signals | Yahoo Finance `v8/finance/chart`, `spark` | Next to move to Upstox. Fetched live, never stored. |
+| History, RSI, signals | Yahoo Finance `v8/finance/chart`, `spark`; Upstox's public history where Yahoo has no symbol | Fetched live, never stored. Upstox's daily bars need no token and are split-adjusted like Yahoo's, so NSE Emerge and BSE-only rows get charts and signals too. |
 | Company fundamentals | screener.in company pages | The stock sheet's detail, scraped live. |
 
 Where a company trades on both exchanges the NSE book is quoted — it is the more liquid of the two.
@@ -147,7 +147,7 @@ Get it from Upstox → Apps → My Apps → **Analytics** tab → Generate Token
 ```bash
 curl -X POST "https://<your-ref>.supabase.co/functions/v1/sync-securities" \
      -H "x-sync-secret: <your-secret>"
-# → {"ok":true,"securities":6131,"nse":3597,"bse":…,"delisted":…}
+# → {"ok":true,"securities":5995,"nse":3597,"bse":…,"neverTraded":136,"delisted":…}
 ```
 
 Local scripts (`npm run check:upstox`) read the token from the database too; give them `SUPABASE_SECRET_KEY=sb_secret_...` in `.env`, without a `VITE_` prefix (Dashboard → Project Settings → API keys → **secret**). It bypasses RLS, which is why it must never reach the browser.

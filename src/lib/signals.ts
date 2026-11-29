@@ -1,7 +1,8 @@
 import type { Candle } from '../types';
 import { dayCache } from './dayCache';
 import { createGate, isMarketOpen } from './format';
-import { fetchYahooBars } from './yahooCandles';
+import { instrumentByTicker, fetchUpstoxBars } from './market';
+import { fetchYahooBars, isUnknownTicker } from './yahooCandles';
 import {
   cleanBars,
   latestSignal,
@@ -503,6 +504,21 @@ const store = dayCache<Reading>('utbot-v2', {
   },
 });
 
+/**
+ * Daily bars: Yahoo's, or Upstox's for a symbol Yahoo does not carry (NSE
+ * Emerge, many BSE-only scrips). Only on Yahoo's "no such symbol": a 429 or a
+ * 5xx is about the request, and sending Upstox the same burst helps nobody.
+ */
+async function dailyBars(ticker: string, range: string): Promise<Candle[]> {
+  try {
+    return await fetchYahooBars(ticker, range, INTERVAL);
+  } catch (err) {
+    const key = instrumentByTicker.get(ticker);
+    if (!key || !isUnknownTicker(ticker)) throw err;
+    return fetchUpstoxBars(key, parseInt(range, 10));
+  }
+}
+
 const gate = createGate(8);
 const inflight = new Map<string, Promise<Reading>>();
 
@@ -523,7 +539,7 @@ export function fetchReading(ticker: string): Promise<Reading> {
   const hit = inflight.get(ticker);
   if (hit) return hit;
 
-  const pending = gate(() => fetchYahooBars(ticker, RANGE, INTERVAL))
+  const pending = gate(() => dailyBars(ticker, RANGE))
     .then((bars) => {
       const signal = latestSignal(bars, UT_BOT, isMarketOpen());
       const reading: Reading = { signal, mapo: mapo(cleanBars(bars).map((b) => b.close as number)) };
@@ -610,7 +626,7 @@ export function fetchChartSeries(ticker: string): Promise<ChartData> {
   const hit = chartInflight.get(ticker);
   if (hit) return hit;
 
-  const pending = gate(() => fetchYahooBars(ticker, CHART_RANGE, INTERVAL))
+  const pending = gate(() => dailyBars(ticker, CHART_RANGE))
     .then((raw) => {
       const bars = cleanBars(raw);
       const run = runUtBot(bars);
