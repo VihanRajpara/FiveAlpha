@@ -24,6 +24,7 @@ const TMP = 'scripts/.check-rules.bundle.mjs';
 await build({
   entryPoints: ['src/lib/rules.ts'],
   bundle: true,
+  alias: { '@supabase/supabase-js': './scripts/no-supabase.mjs' },
   format: 'esm',
   platform: 'node',
   outfile: TMP,

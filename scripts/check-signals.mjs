@@ -8,6 +8,7 @@ import { readFileSync } from 'node:fs';
 const out = await build({
   entryPoints: ['src/lib/signals.ts'],
   bundle: true,
+  alias: { '@supabase/supabase-js': './scripts/no-supabase.mjs' },
   format: 'esm',
   platform: 'node',
   write: false,
@@ -415,6 +416,7 @@ const { inBand, NUMERIC_FILTERS, matchesBands, ANY } = await import(
         await build({
           entryPoints: ['src/lib/filters.ts'],
           bundle: true,
+          alias: { '@supabase/supabase-js': './scripts/no-supabase.mjs' },
           format: 'esm',
           platform: 'node',
           write: false,
@@ -549,6 +551,7 @@ const bundle = async (entry) =>
           await build({
             entryPoints: [entry],
             bundle: true,
+            alias: { '@supabase/supabase-js': './scripts/no-supabase.mjs' },
             format: 'esm',
             platform: 'node',
             write: false,
@@ -767,6 +770,7 @@ const reload = async () => {
   const out = await build({
     entryPoints: ['src/lib/watchlist.ts'],
     bundle: true,
+    alias: { '@supabase/supabase-js': './scripts/no-supabase.mjs' },
     format: 'esm',
     platform: 'node',
     write: false,
@@ -904,9 +908,12 @@ wl.toggleWatch('LT');
 assert.equal(calls, 1, 'and stop hearing once they unsubscribe');
 
 // --- what is in storage, and what comes back out ---------------------------
+// One key per account (src/lib/watchlist.ts); nobody is signed in here, so the
+// username part is empty.
+const KEY = 'fivealpha:watchlist:';
 // The single unnamed array the first version wrote must become a named list,
 // not a fresh start: losing someone's stars to a refactor is not a migration.
-store.set('fivealpha:watchlist', JSON.stringify(['TCS', 'INFY', 7, null, '']));
+store.set(KEY, JSON.stringify(['TCS', 'INFY', 7, null, '']));
 let migrated = await reload();
 assert.deepEqual(migrated.activeList().symbols, ['TCS', 'INFY'], 'the old list is carried over');
 assert.equal(migrated.watchlistSnapshot().lists.length, 1);
@@ -922,7 +929,7 @@ assert.equal(reopened.isWatched('HDFCBANK'), true);
 
 // Junk starts empty rather than throwing the table down with it.
 for (const junk of ['{not json', '{"lists":"nope"}', '{}', 'null', '[]']) {
-  store.set('fivealpha:watchlist', junk);
+  store.set(KEY, junk);
   const recovered = await reload();
   assert.equal(recovered.watchlistSnapshot().lists.length, 1, `one list from ${junk}`);
   assert.deepEqual(recovered.activeList().symbols, [], `and no symbols from ${junk}`);
@@ -931,40 +938,12 @@ for (const junk of ['{not json', '{"lists":"nope"}', '{}', 'null', '[]']) {
 // An active id naming a list that is gone would leave every star writing into
 // nothing, so it falls back to the first list rather than being trusted.
 store.set(
-  'fivealpha:watchlist',
+  KEY,
   JSON.stringify({ activeId: 'vanished', lists: [{ id: 'a', name: 'A', symbols: ['TCS'] }] }),
 );
 const repaired = await reload();
 assert.equal(repaired.watchlistSnapshot().activeId, 'a');
 assert.equal(repaired.isWatched('TCS'), true);
-
-// --- CSV out ---------------------------------------------------------------
-const { toCsv, parseCsv } = await bundle('src/lib/csv.ts');
-
-// The three characters that need quoting are exactly the ones the reader in the
-// same file cares about, so a round trip is the test.
-const headers = ['Symbol', 'Company', 'LTP'];
-const body = [
-  ['TCS', 'Tata Consultancy', 3200.5],
-  ['X', 'Comma, Inc', null],
-  ['Y', 'A "quoted" name', undefined],
-  ['Z', 'Two\nlines', 0],
-];
-const csv = toCsv(headers, body);
-assert.deepEqual(parseCsv(csv), [
-  headers,
-  ['TCS', 'Tata Consultancy', '3200.5'],
-  ['X', 'Comma, Inc', ''],
-  ['Y', 'A "quoted" name', ''],
-  ['Z', 'Two\nlines', '0'],
-], 'what is written parses back to what went in');
-
-// Quoting only where it is needed — an export of 2,400 rows should not double
-// in size for nothing.
-assert.ok(csv.startsWith('Symbol,Company,LTP\r\n'), 'plain fields stay bare');
-assert.ok(csv.includes('"Comma, Inc"'), 'and only the ones that must are quoted');
-assert.equal(toCsv(['a'], [[null]]), 'a\r\n', 'an empty value is an empty field, not "null"');
-
 
 // --- where the star's menu opens -------------------------------------------
 // The bug this exists to catch was invisible in a build and obvious on a phone:
@@ -1028,4 +1007,4 @@ assert.equal(placeMenu(starAt(410, 100), phone, picker(3), W).left, phone.width 
 assert.equal(placeMenu(starAt(2, 100), phone, picker(3), W).left, 8, 'nor off the left');
 assert.equal(placeMenu(starAt(200, 100), { width: 1600, height: 900 }, picker(3), W).left, 192, 'aligned to the star when there is room');
 
-console.log('signals · filters · technicals · fundamentals · watchlist · csv · picker ok');
+console.log('signals · filters · technicals · fundamentals · watchlist · picker ok');

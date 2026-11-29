@@ -27,6 +27,7 @@ const TMP = 'scripts/.check-report.bundle.mjs';
 await build({
   entryPoints: ['src/lib/watchlistReport.ts'],
   bundle: true,
+  alias: { '@supabase/supabase-js': './scripts/no-supabase.mjs' },
   format: 'esm',
   platform: 'node',
   outfile: TMP,

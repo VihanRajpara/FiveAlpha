@@ -13,6 +13,7 @@ const load = async (...files) => {
   const out = await build({
     stdin: { contents: files.map((f) => `export * from './${f}';`).join('\n'), resolveDir: process.cwd() },
     bundle: true,
+    alias: { '@supabase/supabase-js': './scripts/no-supabase.mjs' },
     format: 'esm',
     platform: 'node',
     write: false,

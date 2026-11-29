@@ -25,6 +25,7 @@ const TMP = 'scripts/.check-chart.bundle.mjs';
 await build({
   entryPoints: ['src/lib/signals.ts'],
   bundle: true,
+  alias: { '@supabase/supabase-js': './scripts/no-supabase.mjs' },
   format: 'esm',
   platform: 'node',
   outfile: TMP,
