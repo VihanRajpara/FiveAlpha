@@ -1,0 +1,209 @@
+import type { Exchange, Quote, Security } from '../types';
+import { supabase } from './supabaseClient';
+
+/**
+ * The market as the page reads it. Upstox is the only source:
+ *
+ *   · the list and its slow-moving figures from `securities_with_metrics`,
+ *     written daily from the Upstox instrument master by sync-securities;
+ *   · prices straight from Upstox, through the upstox-quotes function on load
+ *     and on the minute read, and through the live socket (lib/upstoxFeed.ts)
+ *     while that is open. Nothing stores a price.
+ */
+
+/** PostgREST caps a response at 1000 rows by default, so paginate explicitly. */
+const PAGE_SIZE = 1000;
+
+/** Pages requested at once after the first: two round trips for the whole list rather than six. */
+const PAGE_CONCURRENCY = 6;
+
+function client() {
+  if (!supabase) throw new Error('Supabase is not configured: set VITE_SUPABASE_URL in .env');
+  return supabase;
+}
+
+/** One row of `securities_with_metrics` (migration 0018). */
+interface Row {
+  symbol: string;
+  name: string;
+  series: string;
+  isin: string;
+  market_lot: number | null;
+  exchanges: Exchange[];
+  yahoo_ticker: string;
+  bse_code: string | null;
+  fno: boolean;
+  market_cap_cr: number | null;
+  monthly_rsi14: number | null;
+  roce_pct: number | null;
+}
+
+/**
+ * Every row of the view, first page and count together, the rest in parallel.
+ * `estimated`, not `exact`: the count only says how many more pages to ask
+ * for, and the trailing check covers an estimate that was low.
+ */
+async function fetchRows(): Promise<Row[]> {
+  const page = (from: number) =>
+    client()
+      .from('securities_with_metrics')
+      .select('*', from === 0 ? { count: 'estimated' } : undefined)
+      .order('symbol')
+      .range(from, from + PAGE_SIZE - 1);
+
+  const first = await page(0);
+  if (first.error) throw new Error(`securities_with_metrics: ${first.error.message}`);
+
+  const out = (first.data ?? []) as unknown as Row[];
+  if (out.length < PAGE_SIZE) return out;
+  const total = first.count ?? 0;
+
+  for (let from = PAGE_SIZE; ; ) {
+    const wanted = Math.max(Math.ceil(Math.max(total - from, 0) / PAGE_SIZE), 1);
+    const burst = Math.min(wanted, PAGE_CONCURRENCY);
+    const pages = await Promise.all(Array.from({ length: burst }, (_, i) => page(from + i * PAGE_SIZE)));
+
+    let full = 0;
+    for (const result of pages) {
+      if (result.error) throw new Error(`securities_with_metrics: ${result.error.message}`);
+      const batch = (result.data ?? []) as unknown as Row[];
+      out.push(...batch);
+      if (batch.length === PAGE_SIZE) full++;
+    }
+    from += burst * PAGE_SIZE;
+    // A short page anywhere in the burst means the table ended inside it.
+    if (full < burst) return out;
+  }
+}
+
+/**
+ * The list, plus a priceless quote per symbol carrying its metrics, so the
+ * table can sort and filter on market cap, RSI and ROCE before the first
+ * price lands. Prices are merged onto these by `fetchPrices`' caller.
+ */
+export async function loadMarket(): Promise<{ securities: Security[]; metrics: Quote[] }> {
+  const rows = await fetchRows();
+  return {
+    securities: rows.map((r) => ({
+      symbol: r.symbol,
+      name: r.name,
+      series: r.series,
+      isin: r.isin,
+      marketLot: r.market_lot,
+      exchanges: r.exchanges,
+      ticker: r.yahoo_ticker,
+      bseCode: r.bse_code,
+      fno: r.fno,
+    })),
+    metrics: rows.map((r) => ({
+      symbol: r.symbol,
+      price: null,
+      previousClose: null,
+      change: null,
+      changePercent: null,
+      updatedAt: null,
+      marketCapCr: r.market_cap_cr,
+      monthlyRsi14: r.monthly_rsi14,
+      rocePct: r.roce_pct,
+      fundamentalsUrl: null,
+    })),
+  };
+}
+
+/** One price from upstox-quotes: [instrument key, price, previous close, print time]. */
+export type PriceRow = [key: string, price: number | null, previousClose: number | null, at: string | null];
+
+/** Upstox prices for these instrument keys, through the upstox-quotes function. */
+export async function fetchPrices(keys: string[]): Promise<PriceRow[]> {
+  if (keys.length === 0) return [];
+  const { data, error } = await client().functions.invoke<{ quotes?: PriceRow[] }>('upstox-quotes', {
+    body: { keys },
+  });
+  if (error || !data?.quotes) throw error ?? new Error('upstox-quotes returned no prices');
+  return data.quotes;
+}
+
+/** One price print for a symbol, from either the minute read or the socket. */
+export interface Print {
+  symbol: string;
+  price: number;
+  previousClose: number | null;
+  at: string | null;
+}
+
+/**
+ * Prints onto the quotes they belong to. Spread, so the metrics from the list
+ * read survive; and never an older print over a newer one, so a minute read
+ * that lands after a live tick cannot drag the row back.
+ */
+export function mergePrints(prev: Map<string, Quote>, prints: Print[]): Map<string, Quote> {
+  const next = new Map(prev);
+  for (const p of prints) {
+    const held = next.get(p.symbol);
+    if (held?.updatedAt && p.at && Date.parse(p.at) < Date.parse(held.updatedAt)) continue;
+    const previousClose = p.previousClose ?? held?.previousClose ?? null;
+    const change = previousClose ? p.price - previousClose : null;
+    next.set(p.symbol, {
+      ...held,
+      symbol: p.symbol,
+      price: p.price,
+      previousClose,
+      change,
+      changePercent: change !== null && previousClose ? (change / previousClose) * 100 : null,
+      updatedAt: p.at,
+    });
+  }
+  return next;
+}
+
+export const EXCHANGE_LABEL: Record<Exchange, string> = {
+  NSE: 'National Stock Exchange',
+  BSE: 'Bombay Stock Exchange',
+};
+/**
+ * What the `series` column means, for both exchanges.
+ *
+ * NSE publishes a settlement *series* (EQ/BE/BZ); BSE publishes a settlement
+ * *group* (A/B/X/…). They occupy the same column because they answer the same
+ * question, but the vocabularies are disjoint — which is why the series filter
+ * is built from the data rather than from a fixed list.
+ *
+ * Only the groups whose meaning is well established are described. The rest get
+ * a generic label rather than an invented one: a wrong explanation of a
+ * settlement group is worse than none, because it reads as authoritative.
+ */
+const SERIES_MEANING: Record<string, string> = {
+  // NSE settlement series.
+  EQ: 'NSE rolling settlement',
+  BE: 'NSE trade-to-trade — delivery compulsory',
+  BZ: 'NSE trade-to-trade, under surveillance',
+  // NSE Emerge, the SME board.
+  SM: 'NSE Emerge — SME platform',
+  ST: 'NSE Emerge — SME, trade-to-trade',
+  SZ: 'NSE Emerge — SME, under surveillance',
+  // BSE settlement groups.
+  A: 'BSE Group A — rolling settlement, the most actively traded',
+  B: 'BSE Group B — rolling settlement',
+  T: 'BSE Group T — trade-to-trade, delivery compulsory',
+  X: 'BSE Group X — rolling settlement, thinly traded',
+  XT: 'BSE Group XT — trade-to-trade',
+  Z: 'BSE Group Z — not compliant with the listing agreement',
+  M: 'BSE SME platform',
+  MT: 'BSE SME platform, trade-to-trade',
+  MS: 'BSE SME platform',
+  IP: 'BSE startup / innovators platform',
+};
+
+export function describeSeries(code: string): string {
+  return SERIES_MEANING[code] ?? `BSE settlement group ${code}`;
+}
+
+/** NSE's main board first, then Emerge; BSE's groups follow alphabetically. */
+const NSE_SERIES_ORDER = ['EQ', 'BE', 'BZ', 'SM', 'ST', 'SZ'];
+
+export function compareSeries(a: string, b: string): number {
+  const ia = NSE_SERIES_ORDER.indexOf(a);
+  const ib = NSE_SERIES_ORDER.indexOf(b);
+  if (ia !== -1 || ib !== -1) return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+  return a.localeCompare(b);
+}

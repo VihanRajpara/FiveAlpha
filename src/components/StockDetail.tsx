@@ -662,7 +662,7 @@ export function StockDetail({ security, quote, cls, onClose, docked = false }: P
               </div>
               <div className="fact">
                 <dt>Cap band</dt>
-                <dd>{cls ? CAP_LABEL[cls.capBand] : '—'}</dd>
+                <dd>{cls?.capBand ? CAP_LABEL[cls.capBand] : '—'}</dd>
               </div>
               <div className="fact">
                 <dt>Exchanges</dt>
@@ -690,24 +690,12 @@ export function StockDetail({ security, quote, cls, onClose, docked = false }: P
                 <dt>ISIN</dt>
                 <dd className="num">{security.isin || '—'}</dd>
               </div>
-              <div className="fact">
-                <dt>Listed on</dt>
-                <dd>{formatDate(security.listingDate)}</dd>
-              </div>
               {security.bseCode && (
                 <div className="fact">
                   <dt>BSE scrip code</dt>
                   <dd className="num">{security.bseCode}</dd>
                 </div>
               )}
-              <div className="fact">
-                <dt>Face value</dt>
-                <dd className="num">{formatPrice(security.faceValue)}</dd>
-              </div>
-              <div className="fact">
-                <dt>Paid up value</dt>
-                <dd className="num">{formatPrice(security.paidUpValue)}</dd>
-              </div>
               <div className="fact">
                 <dt>Market lot</dt>
                 <dd className="num">{security.marketLot ?? '—'}</dd>

@@ -90,7 +90,7 @@ const NONE: Set<string> = new Set();
  * smaller; you scroll to it, and Symbol stays frozen at the left so a row of
  * figures always has its name attached.
  */
-const DESKTOP_HIDDEN = new Set(['segment', 'listingDate']);
+const DESKTOP_HIDDEN = new Set(['segment']);
 
 const PAGE_SIZES = [25, 50, 100, 250];
 
@@ -217,7 +217,7 @@ function TypeCell({ cls }: { cls: Classification | undefined }) {
   return (
     <span className="type-cell">
       {cls.fno && <span className="badge fno">F&amp;O</span>}
-      <span className={`badge cap cap-${cls.capBand}`}>{CAP_SHORT[cls.capBand]}</span>
+      {cls.capBand && <span className={`badge cap cap-${cls.capBand}`}>{CAP_SHORT[cls.capBand]}</span>}
     </span>
   );
 }
@@ -645,15 +645,6 @@ export function StockTable({
           <ChangeChip value={ctx.row.original.quote?.changePercent} loaded={quotesLoaded} />
         ),
       }),
-      helper.accessor((r) => r.listingDate ?? undefined, {
-        id: 'listingDate',
-        header: 'Listed',
-        sortUndefined: 'last',
-        // Values are ISO `yyyy-mm-dd`, which already sorts correctly as text —
-        // the numeric comparator would subtract two strings and yield NaN.
-        sortingFn: 'text',
-        cell: (ctx) => formatDate(ctx.row.original.listingDate),
-      }),
       // Three columns under one heading, rather than one column holding three
       // numbers: at any width that fits the rest of the table, a badge plus a
       // price plus a percentage in a single track truncates the price, which is
@@ -898,7 +889,6 @@ export function StockTable({
     if (id === 'index') parts.push('idx');
     else if (id === 'symbol') parts.push('sym');
     else if (id === 'name') parts.push('name');
-    else if (id === 'listingDate') parts.push('muted');
     else if (id === 'sigSide') parts.push('sig-td');
     return parts.join(' ');
   };

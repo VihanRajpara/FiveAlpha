@@ -41,6 +41,9 @@ export async function loadUpstoxToken(supabase: SupabaseClient): Promise<void> {
 /** Whether a token is configured at all. Not whether it still works. */
 export const hasUpstox = (): boolean => TOKEN.length > 0;
 
+/** The loaded token, for the one caller that must hand it to Upstox itself (upstox-feed). */
+export const upstoxToken = (): string => TOKEN;
+
 /**
  * Instrument keys per request.
  *
@@ -91,19 +94,24 @@ interface QuoteEntry {
   instrument_token?: string;
   last_price?: number | null;
   net_change?: number | null;
-  /** ISO 8601 with an IST offset, e.g. `2026-08-31T22:04:47.266+05:30`. */
-  timestamp?: string | null;
+  /**
+   * Epoch ms as a string, e.g. `"1795775333640"`: when the last trade printed.
+   * Not `timestamp`, which is when Upstox answered — on a Sunday that is
+   * "now" for Friday's close. This is the same clock as the live feed's `ltt`,
+   * which the page's merge compares against (src/lib/market.ts).
+   */
+  last_trade_time?: string | null;
 }
 
 /**
  * One batch of at most `QUOTE_BATCH_SIZE` keys, or null if the call failed.
  *
  * `/market-quote/quotes` rather than the leaner `/v3/market-quote/ltp`, and the
- * reason is one field: **LTP carries no timestamp.** `quotes.price_time` means
- * "when the vendor says this price printed", and stamping `now` on a market
- * that closed hours ago is precisely the staleness the Emerge work existed to
- * get rid of. The full quote is ~440 KB per 500 keys against LTP's ~63 KB,
- * which is a trade worth making once every five minutes.
+ * reason is one field: **LTP carries no trade time.** The page shows when a
+ * price printed, and stamping `now` on a market that closed hours ago would
+ * claim a freshness it does not have. The full quote is ~440 KB per 500 keys
+ * against LTP's ~63 KB, but that is Upstox-to-function traffic; the page gets
+ * four fields per row (supabase/functions/upstox-quotes).
  *
  * Previous close comes from `last_price - net_change`; the `ohlc` block in this
  * response is the *current* session's, so its `close` is today's last trade
@@ -144,17 +152,16 @@ async function fetchBatch(keys: string[]): Promise<Map<string, UpstoxQuote> | nu
       // read downstream as a real quote rather than as "nothing traded".
       price: price !== null && price > 0 ? price : null,
       previousClose: price !== null && change !== null && price - change > 0 ? price - change : null,
-      priceTime: parseStamp(entry.timestamp),
+      priceTime: parseStamp(entry.last_trade_time),
     });
   }
 
   return out;
 }
 
-/** The vendor's IST-offset timestamp, or null if it is absent or unparseable. */
+/** Upstox's epoch-ms trade time as ISO, or null if it is absent or unparseable. */
 function parseStamp(value: string | null | undefined): string | null {
-  if (!value) return null;
-  const ms = Date.parse(value);
+  const ms = Number(value);
   return Number.isFinite(ms) && ms > 0 ? new Date(ms).toISOString() : null;
 }
 

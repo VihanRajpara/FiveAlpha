@@ -1,12 +1,12 @@
 # NSE + BSE Listed Shares
 
-Every company listed on India's two cash exchanges — **~5,200 companies** — in a sortable, searchable table with live prices and history charts.
+Every company and ETF listed on India's two cash exchanges — **~6,100 rows** — in a sortable, searchable table with live prices and history charts.
 
-The two exchange lists are merged on ISIN, so a dual-listed name like RELIANCE is **one row**, not two: 2,410 NSE shares, of which 2,280 also trade on BSE, plus 2,819 companies that are on BSE only.
+The two exchange lists are merged on ISIN, so a dual-listed name like RELIANCE is **one row**, not two: 3,230 NSE shares, of which ~2,500 also trade on BSE, plus ~2,450 companies that are on BSE only, and ~450 ETFs and fund units.
 
-React + Vite + TypeScript on the front, Supabase (Postgres + Edge Functions + pg_cron) for production data ingestion.
+React + Vite + TypeScript on the front, Supabase (Postgres + Edge Functions + pg_cron) behind it, and **Upstox** as the market source.
 
-> 📚 **Detailed documentation is in [`docs/`](docs/README.md)** — architecture, every data source, the full boot flow, frontend internals, the Supabase backend, a from-scratch build guide, and the debugging log.
+> 📚 [`docs/`](docs/README.md) goes deeper, but predates the move to Upstox: where it describes the NSE/BSE lists, Direct mode or the `quotes` table, this README is current.
 
 ## Quick start
 
@@ -15,57 +15,34 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:5173. No API keys, no signup, no Supabase project needed — it works immediately.
+Open http://localhost:5173. It needs a Supabase project with the functions deployed and an Upstox token stored (see [Supabase setup](#supabase-setup)): the Upstox token is what everything is read with, and it only lives in the database.
 
 ## Where the data comes from
 
-Both sources are free and require no authentication or account.
-
 | What | Source | Notes |
 |---|---|---|
-| NSE listings | `nsearchives.nseindia.com/content/equities/EQUITY_L.csv` | NSE's own daily publication. Symbol, company, series, ISIN, listing date, face value, paid-up value, market lot. |
-| BSE listings | `api.bseindia.com/BseIndiaAPI/api/ListofScripData/w` | The feed behind BSE's "List of Securities" page. 5,099 active equity scrips; joined to the NSE list on ISIN. |
-| Prices | Yahoo Finance `v8/finance/spark` | Batched, **hard limit of 20 tickers per request**. `SYMBOL.NS` for anything on NSE, `SCRIPID.BO` for BSE-only companies. Also carries the screens' scan pass at `range=10y&interval=1mo`. |
-| History | Yahoo Finance `v8/finance/chart` | One request per symbol, and the only source of OHLC. Daily bars up to 1Y, weekly for 5Y. |
-| Fundamentals | screener.in company pages | **Screens only.** Market cap and ROCE, scraped from the ratio strip. One request per company. |
+| The list | Upstox instrument master (`assets.upstox.com/…/NSE.json.gz`, `BSE.json.gz`) | Public, no token. `sync-securities` reads it daily: NSE series EQ/BE/BZ and Emerge SM/ST/SZ, BSE's non-debt groups; company shares (`INE…`) and ETFs (`INF…`), merged on ISIN. ETFs get no cap band. F&O comes from the same file: a stock future names its share. |
+| Prices | Upstox market quotes (`upstox-quotes` function) | On load and once a minute in the session, 500 instruments a request, with the exchange's own print time. Nothing stores them. |
+| Live prices | Upstox Market Data Feed V3 (`upstox-feed` function + a WebSocket) | While the market is open and the tab visible. Up to 5,000 instruments (everything on NSE first), ticks applied every 2 s; the ~1,100 BSE-only rows past that ride the minute read. |
+| Market cap, ROCE | Upstox fundamentals (`sync-fundamentals`) | Hourly, per ISIN, into `metrics`. Market cap also sets the cap band by SEBI's rank rule (1–100 large, 101–250 mid, 251–500 small). |
+| History, RSI, signals | Yahoo Finance `v8/finance/chart`, `spark` | Next to move to Upstox. Fetched live, never stored. |
+| Company fundamentals | screener.in company pages | The stock sheet's detail, scraped live. |
 
-Where a company trades on both exchanges the NSE book is quoted — it is the more liquid of the two. The detail drawer names the exact ticker each price came from.
+Where a company trades on both exchanges the NSE book is quoted — it is the more liquid of the two.
 
-Timing depends on where the requests originate:
+The status bar's **Live | Every minute** switch picks how prices update. *Live* opens the socket and the minute read covers only what it does not stream; *Every minute* closes it. If the socket is refused or drops, the minute read takes over by itself.
 
-| Path | First prices on screen | Full market |
-|---|---|---|
-| Server-side (Node / Edge Function, concurrency 6) | — | **~3.4s** |
-| Browser via the Vite dev proxy | **~4s** | **~19s** |
+Limits worth knowing:
 
-The browser is slower because Chrome allows only 6 concurrent connections per origin, and the dev proxy is a single HTTP/1.1 Node process. It doesn't matter in practice: quotes render progressively as each batch lands, so the table is usable within a few seconds. In Supabase mode the browser makes one query and the batching happens server-side.
+- **Two live connections per Upstox account.** A third device is refused and stays on the minute read.
+- **~2,000 Upstox requests per 30 minutes.** A full price read is ~13 requests, so about five tabs on *Every minute* at once is the ceiling. Live tabs cost ~2 a minute.
+- **Not in the Upstox master:** listing date, face value, paid-up value. The app no longer shows them.
 
-Alternatives evaluated and rejected: Yahoo's `v7/finance/quote` batch endpoint now returns 401 without a crumb; Angel One's scrip master timed out. Zerodha Kite's `/instruments` dump and Dhan's scrip master both work without auth and are good fallbacks for the master list, but they mix in ~7,500 bonds, SGBs, ETFs and SME scrips that have to be filtered out, whereas `EQUITY_L.csv` is exactly the listed-equity universe.
-
-Prices are delayed and this is not investment advice.
-
-## Two modes
-
-The app picks its backend at startup based on whether `VITE_SUPABASE_URL` is set.
-
-**Direct mode (default)** — the browser calls NSE and Yahoo through the Vite dev proxy. Zero setup, but it only works under `npm run dev`, because the proxy is a dev-server feature.
-
-**Supabase mode** — the app reads rows that Edge Functions have already ingested on a schedule. This is what a deployed build needs. Set both env vars and it switches over automatically; no code change.
-
-```
-src/lib/dataSource.ts     picks the adapter
-src/lib/directSource.ts   NSE + Yahoo via the /api proxy
-src/lib/supabaseSource.ts reads the securities / quotes tables
-src/lib/yahooCandles.ts   chart history — used by BOTH, never stored
-```
-
-Both implement the same `DataSource` interface in `src/types.ts`, so the UI is unaware of which is active.
+Prices are for information only and this is not investment advice.
 
 ### About the dev proxy
 
-`vite.config.ts` **replaces** the outgoing request headers rather than adding to them. This matters: Vite's `proxy.headers` option only merges, which leaves Chromium's own `referer` / `sec-ch-ua` headers on the request, and NSE's WAF silently blackholes that particular combination — the request hangs until it times out instead of returning an error. Stripping to a known-good header set is what makes it work from a browser.
-
-In a deployed build the dev proxy is gone, so [`worker/index.ts`](worker/index.ts) serves the same `/api/nse/*` and `/api/yahoo/*` paths with the same header rewriting. The frontend calls one URL shape and neither knows nor cares which is answering.
+`vite.config.ts` proxies `/api/yahoo` and `/api/screener`, and **replaces** the outgoing request headers rather than adding to them: Vite's `proxy.headers` only merges, which leaves Chromium's own `referer` / `sec-ch-ua` headers on the request, and some WAFs silently blackhole that combination. In a deployed build [`worker/index.ts`](worker/index.ts) serves the same paths with the same rewriting.
 
 ## Why history is not in the database
 
@@ -82,7 +59,7 @@ Now nothing stores it. Opening a drawer costs one Yahoo request (~300 ms) throug
 | Cron jobs | 3 | 2 |
 | Chart open | one PostgREST query | one Yahoo request via `/api/yahoo` |
 
-The list and the prices stay in Postgres, because *those* are read in full by every page load — the opposite access pattern.
+The list stays in Postgres, because it is read in full by every page load — the opposite access pattern. Prices no longer do: they come from Upstox each time (see [Where the data comes from](#where-the-data-comes-from)).
 
 To apply it to an existing project, run [`supabase/migrations/0004_drop_candles.sql`](supabase/migrations/0004_drop_candles.sql) in the SQL Editor **after** deploying this build. It unschedules the cron job, drops the table and drops the `candles_synced_at` cursor column. Dropping a table releases its files immediately — no `VACUUM` needed — so Database Size falls within a few minutes.
 
@@ -124,119 +101,78 @@ npm run deploy      # npm run build && wrangler deploy
 
 > Wrangler 4 requires **Node 22+**. This project otherwise runs on Node 18; if `wrangler deploy` refuses to start, that is why. Deploying through the Cloudflare dashboard's Git integration avoids it, since the build image supplies its own Node.
 
-The Worker's `/api` proxy is an allow-list, not an open proxy: only `v8/finance/chart/<ticker>`, `v8/finance/spark`, the NSE archive CSVs and BSE's `ListofScripData/w` are forwarded, GET/HEAD only. Anything else gets a 403 before a request leaves Cloudflare.
+The Worker's `/api` proxy is an allow-list, not an open proxy: only Yahoo's `v8/finance/chart/<ticker>` and `v8/finance/spark` and screener.in company pages are forwarded, GET/HEAD only. Anything else gets a 403 before a request leaves Cloudflare.
 
 ## Supabase setup
 
-Two routes. **Route A needs no CLI and no login** — do that first and you have a working database in about five minutes. Route B adds automated refresh on a schedule.
+Requires the [Supabase CLI](https://supabase.com/docs/guides/cli).
 
-### Route A — SQL Editor + local seeder (no CLI)
+**1. Create the tables.** Run the migrations in [`supabase/migrations/`](supabase/migrations) in order, in the SQL Editor (or `npx supabase db push`). Edit [`0002_cron.sql`](supabase/migrations/0002_cron.sql) first, replacing `YOUR-PROJECT-REF` and `YOUR-SYNC-SECRET` at the bottom.
 
-**1. Create the tables.** Supabase dashboard → **SQL Editor** → New query. Paste the whole of [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql) and Run. That creates `securities`, `quotes`, their indexes, and read-only RLS policies. Two small tables, a few MB in total — chart history is deliberately not stored (see [Why history is not in the database](#why-history-is-not-in-the-database)).
-
-Then run the later migrations in order, at minimum [`0003_price_time.sql`](supabase/migrations/0003_price_time.sql) and [`0005_bse.sql`](supabase/migrations/0005_bse.sql). **0005 is not optional if you want BSE listings**: it adds `exchanges`, `yahoo_ticker` and `bse_code`, and the seeder refuses to run without them rather than write BSE-only rows that would then be priced as though they were NSE symbols.
-
-**2. Point the app at your project.** Copy `.env.example` to `.env` — one gitignored file holds every credential — and fill in:
+**2. Point the app at your project.** Copy `.env.example` to `.env` and fill in:
 
 ```bash
 VITE_SUPABASE_URL=https://<your-ref>.supabase.co
 VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
 ```
 
-Both are safe in the browser bundle. New projects issue a publishable key; older ones issue an `anon` JWT — set `VITE_SUPABASE_ANON_KEY` instead and the app reads either.
+Both are safe in the browser bundle. Older projects issue an `anon` JWT instead — set `VITE_SUPABASE_ANON_KEY` and the app reads either.
 
-**3. Give the seeder a secret key.** Add one more line to the same `.env`, deliberately without a `VITE_` prefix — that prefix is what inlines a value into the public bundle:
-
-```bash
-SUPABASE_SECRET_KEY=sb_secret_...
-```
-
-Dashboard → Project Settings → API keys → **secret** key. It bypasses RLS, which is why it must never reach the browser. A publishable key here is rejected with a clear error rather than failing mysteriously against RLS.
-
-**4. Seed.**
-
-```bash
-npm run seed              # securities → quotes
-```
-
-or individually:
-
-```bash
-npm run seed:securities   # ~5,200 merged rows from NSE + BSE
-npm run seed:quotes       # every price
-```
-
-`scripts/seed.mjs` does exactly what the Edge Functions do, but from Node — no CORS, no WAF fingerprint problem, no deploy step. Re-run it any time; every write is an idempotent upsert.
-
-**5. Run it.**
-
-```bash
-npm run dev
-```
-
-The status pill now reads **Supabase** instead of *Direct (dev proxy)*.
-
-### Route B — Edge Functions + cron (automated refresh)
-
-Route A leaves you refreshing by hand. This makes it automatic. Requires the [Supabase CLI](https://supabase.com/docs/guides/cli).
+**3. Deploy the functions.**
 
 ```bash
 npx supabase login
 npx supabase link --project-ref <your-ref>
 
-# Shared secret so nobody who finds your function URLs can drive traffic on your project
+# Shared secret so nobody who finds the sync functions' URLs can drive traffic on your project
 npx supabase secrets set SYNC_SECRET=$(openssl rand -hex 24)
 
-npx supabase functions deploy sync-securities sync-quotes sync-fundamentals sync-screen
+npx supabase functions deploy sync-securities sync-fundamentals sync-technicals sync-screen notify-signals
+# Called by the browser with the publishable key, which is not a JWT; they check the account themselves.
+npx supabase functions deploy upstox-quotes upstox-feed --no-verify-jwt
 ```
 
 `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are injected into functions automatically — don't set them.
 
-#### The Upstox token
-
-`sync-quotes` and `sync-fundamentals` price the universe from Upstox and have no
-second source, so they need a token. It does **not** live in the function
-environment — it lives in `private.sync_config`, so rotating it is one statement
-and takes effect on the next cron tick, with no deploy and no build:
+**4. Store the Upstox token.** It lives in `private.sync_config`, never in the browser or the function environment, so rotating it is one statement:
 
 ```sql
 select public.upstox_token_set('<token>');
 ```
 
-Get that token from Upstox → Apps → My Apps → **Analytics** tab → Generate Token.
-It is free, read-only, valid for a year, and needs no static IP for the market
-data this app reads. Set it once and forget it until next year.
+Get it from Upstox → Apps → My Apps → **Analytics** tab → Generate Token: free, read-only, valid for a year, no static IP needed. The browser never sees it — `upstox-quotes` reads prices with it, and `upstox-feed` trades it for Upstox's one-time WebSocket URL.
 
-The Analytics tab is unavailable on some accounts. The fallback is the OAuth
-token, which expires at 3:30 AM IST daily and has no refresh — so it needs
-something to log in every morning. This repo carried such a workflow and no
-longer does; recover it from git history rather than rebuilding it, and read
-[`.env.example`](.env.example) first for why it was worth deleting.
-
-Then edit [`supabase/migrations/0002_cron.sql`](supabase/migrations/0002_cron.sql), replacing `YOUR-PROJECT-REF` and `YOUR-SYNC-SECRET` at the bottom, and run it in the SQL Editor (or `npx supabase db push`).
-
-Verify a function manually:
+**5. Fill the list once**, rather than waiting for the nightly run:
 
 ```bash
-curl -X POST "https://<your-ref>.supabase.co/functions/v1/sync-quotes" \
+curl -X POST "https://<your-ref>.supabase.co/functions/v1/sync-securities" \
      -H "x-sync-secret: <your-secret>"
-# → {"ok":true,"requested":2397,"priced":2396,"failedBatches":0}
+# → {"ok":true,"securities":6131,"nse":3597,"bse":…,"delisted":…}
 ```
+
+Local scripts (`npm run check:upstox`) read the token from the database too; give them `SUPABASE_SECRET_KEY=sb_secret_...` in `.env`, without a `VITE_` prefix (Dashboard → Project Settings → API keys → **secret**). It bypasses RLS, which is why it must never reach the browser.
+
+### Moving an existing project to Upstox
+
+Run [`0018_upstox_universe.sql`](supabase/migrations/0018_upstox_universe.sql) (additive), deploy the functions above and this build, run `sync-securities` once, then [`0019_drop_stored_prices.sql`](supabase/migrations/0019_drop_stored_prices.sql). 0019 unschedules `nse-sync-quotes` and drops `quotes`, `securities_with_quotes`, `sync_state` and the three columns Upstox does not publish; the build before this one reads them, so it must come last. Then `npx supabase functions delete sync-quotes`.
 
 ### What runs on a schedule
 
-Set up by `0002_cron.sql` via pg_cron + pg_net. Times are UTC; NSE trades 03:45–10:00 UTC (09:15–15:30 IST).
+pg_cron + pg_net. Times are UTC; NSE trades 03:45–10:00 UTC (09:15–15:30 IST).
 
 | Job | Cron | Purpose |
 |---|---|---|
-| `nse-sync-securities` | `0 1 * * *` | Refresh the master list once daily, before the open |
-| `nse-sync-quotes` | `*/5 3-10 * * 1-5` | Prices every 5 min through the trading session |
+| `nse-sync-securities` | `0 1 * * *` | The list from the Upstox master, daily before the open |
+| `nse-sync-technicals` | `30 1 * * *` | Monthly RSI |
+| `nse-sync-fundamentals` | `7 * * * *` | Market cap and ROCE from Upstox, a slice an hour |
+| `nse-sync-screen` | `*/5 3-10 * * 1-5` | The Chartink screen's matches |
+| `nse-notify-signals` | `*/5 3-10 * * 1-5` | Push alerts |
 
-Two jobs, not three: nothing ingests history.
+Nothing ingests prices or history.
 
 ## Sign-in
 
-The app is behind a username and a four-digit PIN whenever Supabase is configured. Without `VITE_SUPABASE_URL` there is nothing to check a PIN against, so the gate is off and the app opens straight up.
+The app is behind a username and a four-digit PIN.
 
 **Create an account.** Run [`supabase/migrations/0007_users.sql`](supabase/migrations/0007_users.sql) in the SQL Editor — it is two columns, `username` and `pin` — then add people from the same place:
 
@@ -247,13 +183,14 @@ update public.app_users set pin = '1234' where username = 'vihan';
 
 PINs are stored as typed, not hashed, and there is no lockout: anyone who can read the table can read every PIN, and nothing slows down a script working through all 10,000 four-digit combinations. What stops the browser being that reader is RLS with **no policies at all**, which makes `app_users` invisible to PostgREST — otherwise the publishable key inside the bundle would be enough to select the PINs out of it. The `login` function is `security definer` and is the only door.
 
-**What the gate is.** It keeps a visitor out of the *screen*. Market data is public and readable by `anon`, so none of that is protected — nor does it need to be.
+**What the gate is.** It keeps a visitor out of the *screen*. The list is public and readable by `anon`. The two price functions answer only a request naming a real username in `x-owner` — usernames are not secrets, so that stops strangers spending your Upstox quota, not someone who knows a name.
 
 Watchlists *are* keyed on the account: `watchlists.owner` holds the signed-in username, which the client sends as the `x-owner` header on every request and the policies in [`0006_watchlists.sql`](supabase/migrations/0006_watchlists.sql) match rows against. Lists therefore follow the person, not the browser, and the local copy in `localStorage` is keyed per account too, so two people sharing a machine never see or push each other's lists. That header is self-asserted, though — anyone who edits it can name another owner — so this is separation between users, not security against them.
 
 ### Security model
 
-- Both tables have RLS enabled with **read-only** policies for `anon`. The browser can never write.
+- The market tables have RLS enabled with **read-only** policies for `anon`. The browser can never write them.
+- The Upstox token is in `private.sync_config` and only Edge Functions read it.
 - Writes happen only inside Edge Functions using the service-role key, which never reaches the client.
 - Cron config (URL + secret) lives in a `private` schema with all grants revoked, so PostgREST cannot expose it.
 
@@ -261,20 +198,20 @@ Watchlists *are* keyed on the account: `watchlists.owner` holds the signed-in us
 
 ```
 src/
-  App.tsx                    layout, search, exchange/series filters, status bar
-  types.ts                   Security / Quote / Candle / DataSource
-  hooks/useMarketData.ts     loads the list, then streams quotes in progressively
+  App.tsx                    layout, search, filters, status bar
+  types.ts                   Security / Quote / Candle
+  hooks/useMarketData.ts     the list, Upstox prices (minute read + live socket), cap bands
   hooks/useScreen.ts         the screen runner: scan, confirm, fundamentals; progress, cancel
   components/
     StockTable.tsx           TanStack Table + virtualizer (only ~35 rows in the DOM)
     StockDetail.tsx          drawer: price, chart, range selector, fundamentals
-    PriceChart.tsx           hand-rolled SVG area chart with crosshair
     ScreenBar.tsx            screen picker, run/stop, verdict counts, the clause
     Login.tsx                the signed-out app: username + four-digit PIN
   lib/
+    market.ts                the list read, Upstox prices, the price merge
+    upstoxFeed.ts            Market Data Feed V3: instrument keys, protobuf decoder
+    classification.ts        F&O + SEBI cap bands
     auth.ts                  the session; the PIN itself is checked in Postgres
-    csv.ts                   RFC-4180 parser — NSE quotes names containing commas
-    listings.ts              NSE + BSE master lists, merged on ISIN
     format.ts                INR formatting, chunk(), mapPool() concurrency limiter
     yahooCandles.ts          chart history via /api/yahoo — fetched, never stored
     screens.ts               Chartink clauses as legs + judge()
@@ -283,20 +220,18 @@ src/
 worker/
   index.ts                   Cloudflare Worker: serves ./dist + proxies /api/*
 supabase/
-  migrations/0001_init.sql   tables, indexes, RLS policies, joined view
-  migrations/0002_cron.sql   pg_cron + pg_net schedules
-  migrations/0004_drop_candles.sql  drops the old stored history
-  migrations/0005_bse.sql    exchanges / yahoo_ticker / bse_code — required for BSE
-  migrations/0006_watchlists.sql  watchlists, owned by an id in localStorage
-  migrations/0007_users.sql  app_users + login(): username and a four-digit PIN
-  functions/                 sync-securities, sync-quotes
+  migrations/                tables, RLS, cron; 0018/0019 move to Upstox
+  functions/
+    sync-securities          the list, from the Upstox instrument master
+    upstox-quotes            prices for the keys the page sends
+    upstox-feed              a one-time Upstox WebSocket URL for the live feed
+    sync-fundamentals, sync-technicals, sync-screen, notify-signals
 ```
 
 ## Notes on the implementation
 
 - **Virtualization is not optional.** 2,397 rows × 11 columns is ~26k cells; rendering them all janks badly. Only the visible window is in the DOM.
-- **Quotes stream in.** `fetchQuotes` fires its `onBatch` callback *inside* the worker, as each chunk resolves. Firing it after the pool drains instead is an easy mistake and costs a lot — it holds every update back until all 120 requests finish, so the table sits empty for ~45s and then populates in one jump.
-- **Concurrency is capped at 6.** Yahoo starts refusing connections above roughly 8 in parallel. `mapPool` in `src/lib/format.ts` enforces the limit.
+- **An older price never replaces a newer one.** The minute read and the live socket both write prices; `mergePrints` in `src/lib/market.ts` compares print times, so a read that lands after a tick cannot drag a row back. `npm run check:prices` pins it.
 - **Unpriced symbols sort last.** Accessors return `undefined` rather than `0` so a handful of unpriced scrips don't masquerade as the day's biggest losers.
 - **Numeric columns sort descending on first click** (TanStack's default for numbers), so one click on Chg % gives you the day's top gainers.
 

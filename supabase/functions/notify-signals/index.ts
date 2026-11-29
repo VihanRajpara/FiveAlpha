@@ -144,9 +144,9 @@ Deno.serve(async (req) => {
     }
 
     // --- which Yahoo symbol is that ---------------------------------------
-    // `yahoo_ticker` falling back to `toNseTicker`, matching `toSecurity` in
-    // src/lib/supabaseSource.ts, so the alert and the table agree about which
-    // series a row means.
+    // `yahoo_ticker` (falling back to `toNseTicker`), the same column the page
+    // charts from (src/lib/market.ts), so the alert and the table agree about
+    // which series a row means.
     const tickers = new Map<string, string>();
     for (const batch of chunk(symbols, 500)) {
       const { data, error } = await supabase

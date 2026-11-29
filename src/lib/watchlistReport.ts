@@ -170,7 +170,7 @@ export function buildReport(
     }
 
     if (row.cls) {
-      cap[row.cls.capBand]++;
+      if (row.cls.capBand) cap[row.cls.capBand]++;
       if (row.cls.fno) fno++;
     }
 

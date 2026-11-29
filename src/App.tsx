@@ -38,7 +38,7 @@ import { setActiveList, toggleWatch } from './lib/watchlist';
 import { DUR, reducedMotion } from './lib/motion';
 import { formatAge, formatIstDateTime, isMarketOpen } from './lib/format';
 import { UNCLASSIFIED } from './lib/classification';
-import { compareSeries, describeSeries } from './lib/listings';
+import { compareSeries, describeSeries } from './lib/market';
 import type { CapBand, SecurityWithQuote } from './types';
 import { Icon } from './components/Icon';
 
@@ -106,10 +106,10 @@ const CAP_FILTER_LABEL: Record<CapFilter, string> = {
 
 const CAP_FILTER_HINT: Record<CapFilter, string> = {
   ALL: 'Every cap band',
-  large: 'NIFTY 100 constituents',
-  mid: 'NIFTY Midcap 150 constituents',
-  small: 'NIFTY Smallcap 250 constituents',
-  micro: 'Outside the NIFTY 500',
+  large: 'Top 100 by market cap',
+  mid: 'Market cap rank 101–250',
+  small: 'Market cap rank 251–500',
+  micro: 'Outside the top 500',
 };
 
 /**
@@ -308,16 +308,13 @@ export default function App({
     securities,
     quotes,
     classification,
-    classificationReady,
     loading,
-    quoteProgress,
     quotesLoaded,
-    refreshingQuotes,
     error,
-    lastFetchedAt,
     dataAsOf,
-    refreshQuotes,
-    sourceKind,
+    livePrices,
+    setLivePrices,
+    liveConnected,
   } = useMarketData();
 
   // Re-render every 30s so the "12 min ago" label ages by itself rather than
@@ -462,13 +459,9 @@ export default function App({
       securities.map((s) => ({
         ...s,
         quote: quotes.get(s.symbol),
-        // Absence from both NSE lists is itself the answer — cash-only, outside
-        // the NIFTY 500 — so unmatched symbols get the default rather than
-        // undefined. Before the lists land, `cls` is left undefined so the UI
-        // can tell "not classified yet" from "classified as micro/cash".
-        cls: classificationReady ? classification.get(s.symbol) ?? UNCLASSIFIED : undefined,
+        cls: classification.get(s.symbol) ?? UNCLASSIFIED,
       })),
-    [securities, quotes, classification, classificationReady],
+    [securities, quotes, classification],
   );
 
   /**
@@ -726,7 +719,7 @@ export default function App({
             section: 'Universe',
             label: 'Segment',
             value: segment,
-            disabled: !classificationReady,
+            disabled: loading,
             options: SEGMENT_FILTERS.map((s) => ({
               value: s,
               label: SEGMENT_LABEL[s],
@@ -739,7 +732,7 @@ export default function App({
             section: 'Universe',
             label: 'Cap',
             value: cap,
-            disabled: !classificationReady,
+            disabled: loading,
             options: CAP_FILTERS.map((c) => ({
               value: c,
               label: CAP_FILTER_LABEL[c],
@@ -758,7 +751,7 @@ export default function App({
       seriesOptions,
       segment,
       cap,
-      classificationReady,
+      loading,
     ],
   );
 
@@ -976,25 +969,6 @@ export default function App({
 
         <ThemePicker />
 
-        {/* Only without Supabase. With it, prices arrive on their own — the
-            database announces each write and the page reads it, with a
-            one-minute poll as the fallback and a re-read on returning to the
-            tab — so a manual "reload from DB" could only repeat that. The direct
-            source has no such loop, and this is how its prices get fetched. */}
-        {sourceKind !== 'supabase' && (
-          <button
-            className="btn"
-            onClick={refreshQuotes}
-            disabled={refreshingQuotes || loading}
-            title="Fetches current prices from Yahoo Finance (~15 min delayed)."
-          >
-            <Icon name="refresh" size={16} weight={2} className={refreshingQuotes ? 'spin' : undefined} />
-            {/* A label beside the icon on a wide screen; on a phone the button
-                is an iOS round toolbar button and this is read, not shown. */}
-            <span className="btn-label">{refreshingQuotes ? 'Refreshing…' : 'Refresh prices'}</span>
-          </button>
-        )}
-
         {/* Rightmost, where an account control is looked for. Absent entirely
             when sign-in is off, rather than showing a button that would sign
             nobody out. */}
@@ -1190,37 +1164,22 @@ export default function App({
           {loading ? (
             // Rows shaped like the ones on their way, rather than a message in
             // an empty card: the screen is already the screen while it fills.
-            <ListSkeleton
-              caption={
-                sourceKind === 'supabase'
-                  ? 'Reading the equity list from Supabase…'
-                  : 'Fetching the NSE and BSE equity lists…'
-              }
-            />
+            <ListSkeleton caption="Reading the equity list…" />
           ) : error && securities.length === 0 ? (
             <div className="center-msg" style={{ flex: 1 }}>
               <strong>Couldn’t load the equity list</strong>
               <span>{error}</span>
-              {/* The fix differs entirely by mode, and in Supabase mode the most
-                  common cause by far is that the migration hasn't been run yet. */}
-              {sourceKind === 'supabase' ? (
-                missingTable ? (
-                  <span>
-                    The tables don’t exist yet. Paste{' '}
-                    <code>supabase/migrations/0001_init.sql</code> into the Supabase SQL Editor and
-                    run it, then seed with <code>npm run seed</code>.
-                  </span>
-                ) : (
-                  <span>
-                    Check <code>VITE_SUPABASE_URL</code> and <code>VITE_SUPABASE_PUBLISHABLE_KEY</code>{' '}
-                    in <code>.env</code>, and that the read policies from <code>0001_init.sql</code>{' '}
-                    were applied.
-                  </span>
-                )
+              {/* The most common cause by far is a migration not yet run. */}
+              {missingTable ? (
+                <span>
+                  The list view doesn’t exist yet. Run{' '}
+                  <code>supabase/migrations/0018_upstox_universe.sql</code> in the Supabase SQL
+                  Editor, then the <code>sync-securities</code> function once.
+                </span>
               ) : (
                 <span>
-                  Run <code>npm run dev</code> so the proxy in <code>vite.config.ts</code> can reach
-                  NSE and BSE, or configure Supabase in <code>.env</code>.
+                  Check <code>VITE_SUPABASE_URL</code> and <code>VITE_SUPABASE_PUBLISHABLE_KEY</code>{' '}
+                  in <code>.env</code>.
                 </span>
               )}
             </div>
@@ -1262,9 +1221,25 @@ export default function App({
           other provenance rather than competing with the filter chips. */}
       <footer className="statusbar">
         <span className="pill">
-          <span className={`dot${refreshingQuotes ? ' busy' : ''}`} />
-          {sourceKind === 'supabase' ? 'Supabase' : 'Direct (dev proxy)'}
+          <span className={`dot${quotesLoaded ? '' : ' busy'}`} />
+          {liveConnected ? 'Upstox live' : 'Upstox'}
         </span>
+
+        {/* Live streams; Every minute closes the socket and the minute read
+            that ran underneath it for whatever it did not cover takes all of it. */}
+        <div
+          className="segmented"
+          role="group"
+          aria-label="Price updates"
+          title="Live streams Upstox prices while the market is open. Every minute asks Upstox once a minute."
+        >
+          <button type="button" data-active={livePrices} onClick={() => setLivePrices(true)}>
+            Live
+          </button>
+          <button type="button" data-active={!livePrices} onClick={() => setLivePrices(false)}>
+            Every minute
+          </button>
+        </div>
 
         <span
           className="pill"
@@ -1276,31 +1251,13 @@ export default function App({
           Market {marketOpen ? 'open' : 'closed'}
         </span>
 
-        {refreshingQuotes && (
-          <>
-            <span className="progress" aria-hidden>
-              {/* A custom property, not `width` — the bar is scaled on the
-                  compositor rather than re-laying-out the footer on every
-                  progress tick. See `.progress i`. */}
-              <i style={{ '--p': quoteProgress } as React.CSSProperties} />
-            </span>
-            <span className="num">{Math.round(quoteProgress * 100)}%</span>
-          </>
-        )}
-
         {error && securities.length > 0 && <span style={{ color: 'var(--down)' }}>{error}</span>}
 
-        {/* The age of the prices themselves — NOT when they were last fetched.
-            In Supabase mode those differ by however long ago the sync ran. */}
+        {/* The age of the prices themselves: the exchange's print time, not
+            when the page last asked. Out of hours that is the closing print. */}
         <span
           style={stale ? { color: 'var(--down)', fontWeight: 600 } : undefined}
-          title={
-            dataAsOf
-              ? `Price captured ${dataAsOf.toISOString()}${
-                  lastFetchedAt ? ` · table read ${lastFetchedAt.toLocaleTimeString('en-IN')}` : ''
-                }`
-              : undefined
-          }
+          title={dataAsOf ? `Price printed ${dataAsOf.toISOString()}` : undefined}
         >
           {dataAsOf
             ? `Prices as of ${formatIstDateTime(dataAsOf)} · ${formatAge(dataAsOf, now)}`
@@ -1329,17 +1286,8 @@ export default function App({
 
         <div className="spacer" />
 
-        {/* Provenance, and it has to track the mode: the two paths no longer
-            share a price source. Supabase reads Upstox, which prints live and
-            carries the exchange's own timestamp; direct mode is still Yahoo at
-            roughly a quarter-hour behind. One sentence claiming both would be
-            wrong in whichever mode the reader is actually in. */}
         <span style={{ color: 'var(--on-surface-faint)' }}>
-          Lists: NSE EQUITY_L.csv + Emerge + BSE scrip master, merged on ISIN · Prices:{' '}
-          {sourceKind === 'supabase'
-            ? 'Upstox (NSE book where dual-listed) · live exchange print time'
-            : 'Yahoo Finance (NSE book where dual-listed) · ~15 min delayed'}
-          , not for trading
+          Lists and prices: Upstox (NSE book where dual-listed) · exchange print time, not for trading
         </span>
       </footer>
 

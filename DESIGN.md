@@ -68,8 +68,8 @@ Colour steps first (grey page, white panels). Shadows only for what floats: `--e
 
 ## Components
 
-- **Navigation bar (phone):** row 1 is the toolbar, with the brand mark at the left and 40px round buttons at the right (grey; Sign out a grey capsule; a tint refresh circle only without Supabase), all on one line down to 320px. Row 2 is the large title (the section name) at full width. Then the count as a footnote, then a capsule search field.
-- **App bar (laptop):** lockup, capsule search with a `/` hint, appearance button, and Refresh prices only without Supabase. With Supabase, prices arrive on their own (realtime announcement, one-minute poll fallback), so there is no manual reload.
+- **Navigation bar (phone):** row 1 is the toolbar, with the brand mark at the left and 40px round buttons at the right (grey; Sign out a grey capsule), all on one line down to 320px. Row 2 is the large title (the section name) at full width. Then the count as a footnote, then a capsule search field.
+- **App bar (laptop):** lockup, capsule search with a `/` hint, appearance button. Prices arrive on their own (the Upstox live feed, or a one-minute read), so there is no manual reload. The status bar's Live | Every minute segmented control picks which.
 - **Tab bar (phone):** a glass capsule. The selected tab is the tint (icon and label) on a grey capsule.
 - **Segmented controls:** a grey capsule track with a raised thumb.
 - **Buttons:** filled tint capsule for the one action; grey buttons (fill and tint text) for the rest; no outlines.

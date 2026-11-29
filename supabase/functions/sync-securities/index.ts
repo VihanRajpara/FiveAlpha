@@ -1,30 +1,20 @@
-// Mirrors the NSE and BSE master lists into public.securities, merged on ISIN
-// into one row per company. Cheap and slow-moving — once a day is plenty, since
-// the lists only change on listings, delistings and group reclassifications.
+// Mirrors Upstox's NSE and BSE instrument masters into public.securities,
+// merged on ISIN into one row per company. Cheap and slow-moving — once a day
+// is plenty, since the masters only change on listings, delistings, renames
+// and group reclassifications.
 //
-// Requires migration 0005_bse.sql. Without the `exchanges` / `yahoo_ticker`
-// columns the upsert is rejected rather than silently writing BSE-only rows that
-// would then be priced as if they were NSE symbols.
+// Requires migration 0018_upstox_universe.sql for the `fno` column.
 import {
   adminClient,
   assertAuthorized,
-  BSE_HEADERS,
-  BSE_LIST_URL,
   CORS_HEADERS,
-  EQUITY_LIST_URL,
-  fetchWithTimeout,
+  fetchBseListings,
+  fetchNseListings,
   json,
   mergeListings,
-  normaliseSmeHeader,
-  NSE_HEADERS,
-  parseBseScrips,
-  parseNseSecurities,
-  SME_LIST_URL,
   type BseScrip,
+  type SecurityRow,
 } from '../_shared/upstream.ts';
-
-/** BSE's scrip master is ~1.8 MB, so it needs more headroom than the NSE CSV. */
-const BSE_TIMEOUT_MS = 45_000;
 
 /**
  * Which stored symbols the exchanges have stopped listing — and whether to
@@ -69,40 +59,25 @@ Deno.serve(async (req) => {
   try {
     const now = new Date().toISOString();
 
-    // Fetched together and settled independently: BSE is the flakier upstream,
-    // and losing it should cost the BSE-only rows, not the whole sync.
-    const [nseResult, bseResult] = await Promise.allSettled([
-      // Main board and Emerge together, and both required: a partial NSE list
-      // would make ~565 live SME rows look delisted to the pass below. Failing
-      // the whole sync writes nothing, which is the safe outcome.
-      (async () => {
-        const get = async (url: string) => {
-          const res = await fetchWithTimeout(url, { headers: NSE_HEADERS }, 30_000);
-          if (!res.ok) throw new Error(`NSE responded ${res.status} for ${url}`);
-          return await res.text();
-        };
-        const [main, sme] = await Promise.all([get(EQUITY_LIST_URL), get(SME_LIST_URL)]);
-        return [
-          ...parseNseSecurities(main, now),
-          ...parseNseSecurities(normaliseSmeHeader(sme), now),
-        ];
-      })(),
-      (async (): Promise<BseScrip[]> => {
-        const res = await fetchWithTimeout(BSE_LIST_URL, { headers: BSE_HEADERS }, BSE_TIMEOUT_MS);
-        if (!res.ok) throw new Error(`BSE responded ${res.status}`);
-        return parseBseScrips(await res.json());
-      })(),
-    ]);
-
-    if (nseResult.status === 'rejected') {
-      return json({ error: String(nseResult.reason), stage: 'fetch-nse' }, 502);
+    // In turn, not together: each book is ~100 MB parsed, and the pair at once
+    // is the one way this outgrows an Edge Function. BSE failing costs the
+    // BSE-only rows, not the whole sync.
+    let nse: SecurityRow[];
+    try {
+      nse = await fetchNseListings(now);
+    } catch (err) {
+      return json({ error: String(err), stage: 'fetch-nse' }, 502);
+    }
+    let scrips: BseScrip[] = [];
+    let bseError: string | null = null;
+    try {
+      scrips = await fetchBseListings();
+    } catch (err) {
+      bseError = String(err);
     }
 
-    const bseError = bseResult.status === 'rejected' ? String(bseResult.reason) : null;
-    const scrips = bseResult.status === 'fulfilled' ? bseResult.value : [];
-
-    const rows = mergeListings(nseResult.value, scrips, now);
-    if (rows.length === 0) return json({ error: 'NSE returned an empty list' }, 502);
+    const rows = mergeListings(nse, scrips, now);
+    if (rows.length === 0) return json({ error: 'Upstox returned an empty NSE master' }, 502);
 
     // With BSE unreachable the merge sees no scrips, so every row it produces
     // claims `{NSE}` and a null scrip code. Writing that would demote yesterday's
@@ -124,15 +99,12 @@ Deno.serve(async (req) => {
         .upsert(payload.slice(i, i + 500), { onConflict: 'symbol' });
 
       if (error) {
-        // PGRST204 on one of the 0005 columns means the migration hasn't run.
-        const missingColumn = /exchanges|yahoo_ticker|bse_code/.test(error.message) &&
-          /PGRST204|schema cache|column/i.test(error.message);
+        // PGRST204 on `fno` means the migration hasn't run.
+        const missingColumn = /fno/.test(error.message) && /PGRST204|schema cache|column/i.test(error.message);
         return json({
           error: error.message,
           stage: 'upsert',
-          hint: missingColumn
-            ? 'Run supabase/migrations/0005_bse.sql — this function will not write BSE rows without it.'
-            : undefined,
+          hint: missingColumn ? 'Run supabase/migrations/0018_upstox_universe.sql first.' : undefined,
         }, 500);
       }
     }
@@ -147,8 +119,8 @@ Deno.serve(async (req) => {
     // from both exchanges' current lists, the oldest frozen since the first
     // seed on 2026-08-10.
     //
-    // `quotes` and `metrics` both reference `securities(symbol) on delete
-    // cascade`, so they clean up with it. Watchlists deliberately do not — they
+    // `metrics` references `securities(symbol) on delete cascade`, so it
+    // cleans up with it. Watchlists deliberately do not — they
     // store a plain `text[]` with no foreign key, so a delisted holding stays
     // in the user's list and simply stops resolving to a row, which is the
     // honest outcome and not this function's business to erase.

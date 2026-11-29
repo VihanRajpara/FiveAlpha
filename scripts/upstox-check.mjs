@@ -26,7 +26,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 // ---------------------------------------------------------------------------
 
 /**
- * Minimal .env reader — the same four lines as scripts/seed.mjs, and for the
+ * Minimal .env reader, and for the
  * same reason: Node 18.20.3 has no --env-file and dotenv is not a dependency.
  */
 function loadEnvFile(name) {

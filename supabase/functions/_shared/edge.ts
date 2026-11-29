@@ -14,7 +14,7 @@ export const BROWSER_UA =
 
 export const CORS_HEADERS: Record<string, string> = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-sync-secret',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-sync-secret, x-owner',
   'Access-Control-Allow-Methods': 'POST, GET, OPTIONS',
 };
 
@@ -40,6 +40,25 @@ export function assertAuthorized(req: Request): Response | null {
     return json({ error: 'unauthorized' }, 401);
   }
   return null;
+}
+
+/**
+ * The lock on the functions the browser calls (upstox-feed, upstox-quotes):
+ * the caller must name a real account in `x-owner`, the same header the
+ * watchlists' RLS reads. The publishable key is public and not a JWT, so these
+ * are deployed with --no-verify-jwt and this is the whole check.
+ * ponytail: usernames are not secrets, so this stops strangers, not a user's
+ * friend; a server-issued session token on `login` if it ever has to.
+ */
+export async function assertAccount(req: Request, admin: SupabaseClient): Promise<Response | null> {
+  const owner = (req.headers.get('x-owner') ?? '').trim();
+  if (!owner) return json({ error: 'sign in first' }, 401);
+  const { data } = await admin
+    .from('app_users')
+    .select('username')
+    .ilike('username', owner.replace(/[\\%_]/g, '\\$&'))
+    .maybeSingle();
+  return data ? null : json({ error: 'sign in first' }, 401);
 }
 
 export function json(body: unknown, status = 200): Response {

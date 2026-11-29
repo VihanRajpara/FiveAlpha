@@ -3107,6 +3107,13 @@ body {
   color: var(--on-surface-variant);
 }
 
+/* The price-updates switch, at the status line's size rather than a toolbar's. */
+.statusbar .segmented button {
+  height: 24px;
+  padding: 0 var(--sp-3);
+  font-size: var(--fs-xs);
+}
+
 .progress {
   width: 140px;
   height: 4px;

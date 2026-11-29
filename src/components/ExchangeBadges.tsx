@@ -1,4 +1,4 @@
-import { EXCHANGE_LABEL } from '../lib/listings';
+import { EXCHANGE_LABEL } from '../lib/market';
 import type { Exchange } from '../types';
 
 /**

@@ -1,13 +1,10 @@
-// NSE + BSE master lists, and the helpers the list syncs parse them with.
+// The Upstox instrument master, and the helpers the list sync merges it with.
 // Deno runtime (Supabase Edge Functions).
 //
 // The request plumbing every function needs — `adminClient`, `assertAuthorized`,
 // `json`, `fetchWithTimeout`, `BROWSER_UA`, `CORS_HEADERS` — lives in ./edge.ts
-// so that a function touching no listings need not pull 250 lines of CSV merge
-// into its bundle to reach `json()`. Re-exported here unchanged: importing from
-// either module is the same thing, and the four functions that predate the
-// split were not touched.
-import { BROWSER_UA } from './edge.ts';
+// and is re-exported here unchanged, so importing from either is the same thing.
+import { fetchWithTimeout } from './edge.ts';
 
 export {
   adminClient,
@@ -33,60 +30,18 @@ export function toBseTicker(scripId: string): string {
   return `${scripId}.BO`;
 }
 
-// ---------------------------------------------------------------------------
-// NSE + BSE master lists
-//
-// Mirrors src/lib/listings.ts. The browser reaches these through a proxy and
-// Deno reaches them directly, so the fetch differs, but the merge must not —
-// the whole point is that Supabase stores the same rows direct mode computes.
-// ---------------------------------------------------------------------------
-
-export const EQUITY_LIST_URL = 'https://nsearchives.nseindia.com/content/equities/EQUITY_L.csv';
-
-/**
- * NSE Emerge — the SME board, ~565 companies, published as a *separate* CSV.
- *
- * EQUITY_L.csv is the main board only, so everything on Emerge (Emkay Tools,
- * Emkay Taps and Cutting Tools, …) was absent from the app entirely. Its series
- * codes are SM / ST / SZ, none of which collide with the main board's, and no
- * symbol or ISIN is shared between the two lists, so it concatenates cleanly.
- */
-export const SME_LIST_URL =
-  'https://nsearchives.nseindia.com/emerge/corporates/content/SME_EQUITY_L.csv';
-
-export const BSE_LIST_URL =
-  'https://api.bseindia.com/BseIndiaAPI/api/ListofScripData/w' +
-  '?Group=&Scripcode=&industry=&segment=Equity&status=Active';
-
-export const NSE_HEADERS = {
-  'User-Agent': BROWSER_UA,
-  // NSE only serves the archives to requests that look like they came from its site.
-  Referer: 'https://www.nseindia.com/',
-  Accept: 'text/csv,application/csv,*/*',
-  'Accept-Language': 'en-US,en;q=0.9',
-};
-
-export const BSE_HEADERS = {
-  'User-Agent': BROWSER_UA,
-  Referer: 'https://www.bseindia.com/',
-  Origin: 'https://www.bseindia.com',
-  Accept: 'application/json, text/plain, */*',
-  'Accept-Language': 'en-US,en;q=0.9',
-};
-
 /** A row of public.securities, as written by the syncs. */
 export interface SecurityRow {
   symbol: string;
   name: string;
   series: string;
   isin: string;
-  listing_date: string | null;
-  face_value: number | null;
-  paid_up_value: number | null;
   market_lot: number | null;
   exchanges: string[];
   yahoo_ticker: string;
   bse_code: string | null;
+  /** Stock futures are listed on it (NSE F&O). */
+  fno: boolean;
   updated_at: string;
 }
 
@@ -96,7 +51,7 @@ export interface BseScrip {
   name: string;
   isin: string;
   group: string;
-  faceValue: number | null;
+  lot: number | null;
 }
 
 /**
@@ -108,52 +63,86 @@ function isUsableIsin(value: string): boolean {
   return /^[A-Za-z0-9]{12}$/.test(value);
 }
 
-/**
- * The Emerge CSV carries the same columns under underscored names
- * (`NAME_OF_COMPANY`, `DATE_OF_LISTING`, …) and omits MARKET LOT. Rewriting the
- * header line is enough to feed it through the main-board parser unchanged —
- * cheaper than a second parser that would then have to be kept in step.
- */
-export function normaliseSmeHeader(csv: string): string {
-  return csv.replace(/^[^\n]*/, (header) => header.replace(/_/g, ' '));
+// ---------------------------------------------------------------------------
+// Upstox instrument master
+//
+// Each exchange's whole book as Upstox publishes it daily: ~42 MB of JSON for
+// NSE (every segment) and ~12 MB for BSE, ~3 MB gzipped. Measured 2026-11-29:
+// both parse in ~0.4 s and ~100 MB, inside an Edge Function's limits, and the
+// shares they yield match the old NSE + BSE lists on 5,712 of 5,819 ISINs. ETFs
+// and fund units (INF…) are listed too, as one row each across both books.
+// ---------------------------------------------------------------------------
+
+const MASTER_URL = (exchange: 'NSE' | 'BSE') =>
+  `https://assets.upstox.com/market-quote/instruments/exchange/${exchange}.json.gz`;
+
+/** NSE series that are company shares: main board EQ/BE/BZ, Emerge SM/ST/SZ. The rest of NSE_EQ is debt. */
+const NSE_SERIES = new Set(['EQ', 'BE', 'BZ', 'SM', 'ST', 'SZ']);
+
+/** BSE groups that are debt rather than shares: fixed income, G-secs, IF. */
+const BSE_DEBT = new Set(['F', 'G', 'IF']);
+
+interface Instrument {
+  segment: string;
+  instrument_type: string;
+  isin?: string;
+  trading_symbol: string;
+  name: string;
+  short_name?: string;
+  exchange_token: string;
+  lot_size?: number;
+  underlying_key?: string;
+  underlying_type?: string;
 }
 
-export function parseNseSecurities(csv: string, now: string): SecurityRow[] {
-  return parseCsvObjects(csv)
-    .map((row) => {
-      const symbol = row['SYMBOL'] ?? '';
-      return {
-        symbol,
-        name: row['NAME OF COMPANY'] ?? '',
-        series: row['SERIES'] ?? '',
-        isin: row['ISIN NUMBER'] ?? '',
-        listing_date: parseNseDate(row['DATE OF LISTING'] ?? ''),
-        face_value: toNumber(row['FACE VALUE']),
-        paid_up_value: toNumber(row['PAID UP VALUE']),
-        market_lot: toNumber(row['MARKET LOT']),
-        exchanges: ['NSE'],
-        yahoo_ticker: toNseTicker(symbol),
-        bse_code: null,
-        updated_at: now,
-      };
-    })
-    .filter((r) => r.symbol !== '');
+/** A company share (INE…) or an ETF / fund unit (INF…). Drops BSE's "NA" placeholders, DVRs and partly paid (IN9…). */
+const isListed = (isin: string | undefined): isin is string => /^IN[EF][A-Z0-9]{9}$/.test(isin ?? '');
+
+/** Served as `application/gzip`, not `Content-Encoding`, so fetch leaves it compressed. */
+async function fetchMaster(exchange: 'NSE' | 'BSE'): Promise<Instrument[]> {
+  const res = await fetchWithTimeout(MASTER_URL(exchange), {}, 60_000);
+  if (!res.ok || !res.body) throw new Error(`Upstox ${exchange} master responded ${res.status}`);
+  return JSON.parse(await new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).text());
 }
 
-export function parseBseScrips(payload: unknown): BseScrip[] {
-  if (!Array.isArray(payload)) throw new Error('BSE returned an unexpected payload');
+/** NSE shares, with F&O read off the same file: a stock future names its share as `underlying_key`. */
+export async function fetchNseListings(now: string): Promise<SecurityRow[]> {
+  const book = await fetchMaster('NSE');
+  const fno = new Set(
+    book
+      .filter((i) => i.segment === 'NSE_FO' && i.instrument_type === 'FUT' && i.underlying_type === 'EQUITY')
+      .map((i) => i.underlying_key),
+  );
+  return book
+    .filter((i) => i.segment === 'NSE_EQ' && NSE_SERIES.has(i.instrument_type) && isListed(i.isin))
+    .map((i) => ({
+      symbol: i.trading_symbol,
+      // Upstox's tidy name where it has one ("Technocraft Industries"), else the
+      // exchange's abbreviated capitals ("TECHNOCRAFT IND LTD").
+      name: i.short_name || i.name,
+      series: i.instrument_type,
+      isin: i.isin!,
+      market_lot: i.lot_size ?? null,
+      exchanges: ['NSE'],
+      yahoo_ticker: toNseTicker(i.trading_symbol),
+      bse_code: null,
+      fno: fno.has(`NSE_EQ|${i.isin}`),
+      updated_at: now,
+    }));
+}
 
-  return (payload as Record<string, string | null>[])
-    .filter((r) => (r.Segment ?? '').trim() === 'Equity' && (r.Status ?? '').trim() === 'Active')
-    .map((r) => ({
-      code: (r.SCRIP_CD ?? '').trim(),
-      id: (r.scrip_id ?? '').trim(),
-      name: (r.Scrip_Name ?? '').trim(),
-      isin: (r.ISIN_NUMBER ?? '').trim(),
-      group: (r.GROUP ?? '').trim(),
-      faceValue: toNumber(r.FACE_VALUE ?? ''),
-    }))
-    .filter((s) => s.code !== '' && s.id !== '');
+/** BSE shares. Separate from NSE so the two books are never in memory together. */
+export async function fetchBseListings(): Promise<BseScrip[]> {
+  return (await fetchMaster('BSE'))
+    .filter((i) => i.segment === 'BSE_EQ' && !BSE_DEBT.has(i.instrument_type) && isListed(i.isin))
+    .map((i) => ({
+      code: i.exchange_token,
+      id: i.trading_symbol,
+      name: i.name,
+      isin: i.isin!,
+      group: i.instrument_type,
+      lot: i.lot_size ?? null,
+    }));
 }
 
 /**
@@ -197,14 +186,12 @@ export function mergeListings(nse: SecurityRow[], bse: BseScrip[], now: string):
       name: scrip.name,
       series: scrip.group,
       isin: isUsableIsin(scrip.isin) ? scrip.isin : '',
-      // BSE's scrip master publishes none of these.
-      listing_date: null,
-      face_value: scrip.faceValue,
-      paid_up_value: null,
-      market_lot: null,
+      market_lot: scrip.lot,
       exchanges: ['BSE'],
       yahoo_ticker: toBseTicker(scrip.id),
       bse_code: scrip.code,
+      // Stock futures are NSE's; a share NSE does not list has none.
+      fno: false,
       updated_at: now,
     });
   }
@@ -235,59 +222,4 @@ export async function mapPool<T, R>(
     }),
   );
   return results;
-}
-
-/** Minimal RFC-4180 parser — NSE quotes company names that contain commas. */
-export function parseCsvObjects(text: string): Record<string, string>[] {
-  const rows: string[][] = [];
-  let row: string[] = [];
-  let field = '';
-  let inQuotes = false;
-  const src = text.replace(/^﻿/, '');
-
-  for (let i = 0; i < src.length; i++) {
-    const ch = src[i];
-    if (inQuotes) {
-      if (ch === '"') {
-        if (src[i + 1] === '"') { field += '"'; i++; } else { inQuotes = false; }
-      } else field += ch;
-      continue;
-    }
-    if (ch === '"') inQuotes = true;
-    else if (ch === ',') { row.push(field); field = ''; }
-    else if (ch === '\n') { row.push(field); rows.push(row); row = []; field = ''; }
-    else if (ch !== '\r') field += ch;
-  }
-  if (field.length > 0 || row.length > 0) { row.push(field); rows.push(row); }
-
-  const clean = rows.filter((r) => r.some((c) => c.trim() !== ''));
-  if (clean.length === 0) return [];
-
-  const headers = clean[0].map((h) => h.trim());
-  return clean.slice(1).map((cells) => {
-    const obj: Record<string, string> = {};
-    headers.forEach((h, i) => { obj[h] = (cells[i] ?? '').trim(); });
-    return obj;
-  });
-}
-
-const MONTHS: Record<string, string> = {
-  JAN: '01', FEB: '02', MAR: '03', APR: '04', MAY: '05', JUN: '06',
-  JUL: '07', AUG: '08', SEP: '09', OCT: '10', NOV: '11', DEC: '12',
-};
-
-/** `06-OCT-2008` → `2008-10-06`. Emerge's list uses a two-digit year (`08-Jul-25`). */
-export function parseNseDate(value: string): string | null {
-  const m = /^(\d{1,2})-([A-Za-z]{3})-(\d{2}|\d{4})$/.exec(value.trim());
-  if (!m) return null;
-  const month = MONTHS[m[2].toUpperCase()];
-  if (!month) return null;
-  const year = m[3].length === 2 ? `20${m[3]}` : m[3];
-  return `${year}-${month}-${m[1].padStart(2, '0')}`;
-}
-
-export function toNumber(value: string | null | undefined): number | null {
-  if (value === null || value === undefined || value === '') return null;
-  const n = Number(String(value).replace(/,/g, ''));
-  return Number.isFinite(n) ? n : null;
 }

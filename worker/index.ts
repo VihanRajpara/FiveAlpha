@@ -1,18 +1,15 @@
 /**
  * Cloudflare Worker: static site + upstream proxy.
  *
- * The site itself is still just ./dist served from the edge — but the deployed
- * build now fetches chart history live instead of reading it from a Supabase
- * table, and none of Yahoo, NSE or BSE sends CORS headers, so the browser cannot
- * call them itself. This Worker is the production counterpart of the Vite dev
- * proxy in vite.config.ts: same `/api/yahoo/*`, `/api/nse/*`, `/api/bse/*` and
- * `/api/screener/*` paths, same header rewriting, so `src/lib/yahooCandles.ts`,
- * `src/lib/listings.ts` and `src/lib/fundamentals.ts` work unchanged in both.
+ * The site itself is ./dist served from the edge. Chart history (Yahoo, until
+ * it moves to Upstox) and company fundamentals (screener.in) are fetched live,
+ * and neither sends CORS headers, so the browser cannot call them itself. This
+ * Worker is the production counterpart of the Vite dev proxy in vite.config.ts:
+ * same `/api/yahoo/*` and `/api/screener/*` paths, same header rewriting, so
+ * `src/lib/yahooCandles.ts` and `src/lib/fundamentals.ts` work unchanged in both.
  *
  * Anything that is not an /api/ path falls through to the static assets.
  */
-
-import { fetchYahooQuotes } from './yahooQuote';
 
 export interface Env {
   /** Binding to ./dist, declared in wrangler.toml. */
@@ -53,42 +50,6 @@ const UPSTREAMS: Record<string, Upstream> = {
       'Accept-Language': 'en-US,en;q=0.9',
     },
     ttl: 600,
-  },
-  '/api/nse': {
-    origin: 'https://nsearchives.nseindia.com',
-    // The equity master list, the Emerge (SME) master list, the F&O market-lots
-    // file (derivatives eligibility), and the index constituent lists (cap
-    // bands). Still an explicit allowlist — this must not become an open proxy
-    // to NSE.
-    allow:
-      /^\/(content\/(equities\/EQUITY_L|fo\/fo_mktlots|indices\/ind_[a-z0-9]+list)|emerge\/corporates\/content\/SME_EQUITY_L)\.csv$/,
-    headers: {
-      'User-Agent': BROWSER_UA,
-      // NSE only serves the archives to requests that look like they came from its site.
-      Referer: 'https://www.nseindia.com/',
-      Accept: 'text/csv,application/csv,*/*',
-      'Accept-Language': 'en-US,en;q=0.9',
-    },
-    ttl: 21_600,
-  },
-  '/api/bse': {
-    origin: 'https://api.bseindia.com',
-    // Exactly one endpoint: the scrip master behind BSE's "List of Securities"
-    // page. The query string carries the filters and is not matched here, so the
-    // allowlist deliberately pins the path alone.
-    allow: /^\/BseIndiaAPI\/api\/ListofScripData\/w$/,
-    headers: {
-      'User-Agent': BROWSER_UA,
-      // Same story as NSE: served only to requests that look like BSE's own site.
-      Referer: 'https://www.bseindia.com/',
-      Origin: 'https://www.bseindia.com',
-      Accept: 'application/json, text/plain, */*',
-      'Accept-Language': 'en-US,en;q=0.9',
-    },
-    // The scrip master changes on listings and group reclassifications, i.e.
-    // daily at most — and the response is ~1.8 MB, so caching it matters more
-    // here than anywhere else in this file.
-    ttl: 21_600,
   },
   '/api/screener': {
     origin: 'https://www.screener.in',
@@ -159,7 +120,7 @@ async function proxy(request: Request, ctx: ExecutionContext): Promise<Response>
   try {
     upstreamResponse = await fetch(`${hit.upstream.origin}${upstreamPath}${url.search}`, {
       // Only the headers listed above go out. Forwarding the browser's own
-      // sec-ch-ua / referer is what makes NSE's WAF blackhole the request.
+      // sec-ch-ua / referer is what makes a WAF blackhole the request.
       headers: hit.upstream.headers,
       redirect: 'follow',
     });
@@ -194,13 +155,6 @@ export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
     const { pathname } = url;
-
-    // Its own route rather than another entry in UPSTREAMS: this one needs a
-    // cookie and a crumb fetched beforehand, which the table-driven proxy below
-    // has no way to express. See worker/yahooQuote.ts.
-    if (pathname === '/api/yquote') {
-      return fetchYahooQuotes(url.searchParams.get('symbols') ?? '');
-    }
 
     // Everything else under /api/ is the proxy's, including paths it doesn't
     // know — those get a 404. Falling through to ASSETS instead would hand back

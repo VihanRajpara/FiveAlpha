@@ -3,7 +3,7 @@
 // The database is the source of truth (migration 0011), the same row the Edge
 // Functions read. `.env` is only the fallback, so a token rotated once — by
 // `select public.upstox_token_set(...)` or by the nightly refresh workflow —
-// is picked up by `npm run seed:quotes` and `npm run check:upstox` without
+// is picked up by `npm run check:upstox` without
 // anyone editing a file.
 //
 // Callers must have loaded .env already; this only reads process.env.

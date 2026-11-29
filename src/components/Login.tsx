@@ -1,9 +1,6 @@
 import { useRef, useState } from 'react';
 import { Icon } from './Icon';
 import { lastUsername, login, type User } from '../lib/auth';
-// Not `activeSource` from dataSource: that would pull the whole data layer into
-// the sign-in screen's bundle for one word. It is chosen on exactly this flag.
-import { isSupabaseConfigured } from '../lib/supabaseClient';
 import { DUR, EASE_OUT, reducedMotion } from '../lib/motion';
 
 /**
@@ -199,13 +196,8 @@ export function Login({ onSignedIn }: { onSignedIn: (user: User) => void }) {
           </p>
         )}
 
-        {/* Same claim as the footer inside the app, and it has to stay in step:
-            a sign-in screen promising a 15-minute delay over live Upstox prices
-            is the kind of stale copy nobody re-reads. */}
-        <p className="login-foot">
-          NSE + BSE equities ·{' '}
-          {isSupabaseConfigured ? 'live prices' : 'prices ~15 min delayed'}
-        </p>
+        {/* Same claim as the footer inside the app; keep the two in step. */}
+        <p className="login-foot">NSE + BSE equities · live prices from Upstox</p>
       </form>
     </div>
   );

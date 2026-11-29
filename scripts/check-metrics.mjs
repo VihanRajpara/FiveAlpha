@@ -331,8 +331,8 @@ console.log('check-metrics: all assertions passed');
 //
 //   1. The derivation itself. `instrument_key` is `SEGMENT|ISIN`, verified
 //      against all 9,700 rows of the published NSE master, and that invariant
-//      is the only reason sync-quotes can skip both a new column and a 35 MB
-//      instrument dump per invocation. If Upstox ever changes the format this
+//      is the only reason upstox-quotes and the live feed can skip both a new
+//      column and a 35 MB instrument dump per invocation. If Upstox ever changes the format this
 //      assertion is what says so.
 //   2. That a malformed ISIN yields null rather than a key. `securities.isin`
 //      defaults to the empty string and BSE ships placeholder rows whose ISIN
@@ -388,7 +388,8 @@ for (const path of [
   'supabase/functions/_shared/upstox.ts',
   'supabase/functions/_shared/upstream.ts',
   'supabase/functions/_shared/yahoo.ts',
-  'supabase/functions/sync-quotes/index.ts',
+  'supabase/functions/upstox-feed/index.ts',
+  'supabase/functions/upstox-quotes/index.ts',
   'supabase/functions/sync-securities/index.ts',
   'supabase/functions/sync-fundamentals/index.ts',
   'supabase/functions/sync-technicals/index.ts',
