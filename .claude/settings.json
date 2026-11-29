@@ -9,7 +9,6 @@
       "Bash(grep -oiE '.{200}close &gt; yearly max.{600}' /tmp/ck.html | head -3)",
       "Bash(python -c ' *)",
       "Bash(grep -oE '[^>]{0,400}yearly max[^<]{0,700}' /tmp/ck.html | head -3)",
-      "Bash(grep -oE '<li[^>]*>.{0,300}' /tmp/s.html | grep -iE 'Market Cap|Current Price|ROCE' | tr -s ' \\\\n' ' ' | head -c 1200; echo; echo \"=== ROCE table row ===\" *)",
       "Bash(node \"C:/Users/admin/AppData/Local/Temp/claude/d--Code-Space-NSE/1ed98d63-d79a-411c-a445-4bc2bcd1fbe0/scratchpad/probe.mjs\")",
       "Bash(sed -n '/^\\\\.progress/,/^}/p' src/index.css)",
       "Bash(sed -n '/\\\\.stack-name/,/^}/p' src/index.css)",
